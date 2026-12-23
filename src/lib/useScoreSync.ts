@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { totalCompleted, useDzikrStore } from '@/store/dzikrStore';
+import { finishedPeriods, totalCompleted, useDzikrStore } from '@/store/dzikrStore';
 import { setDisplayName, syncDailyTotal } from './dzikrSync';
 import { updatePresence } from './usePresence';
 
@@ -22,7 +22,7 @@ export function useScoreSync() {
   useEffect(() => {
     const total = totalCompleted(progress);
     // Presence is throttled on its own, so others see the count move live.
-    updatePresence({ total });
+    updatePresence({ total, done: finishedPeriods(progress).join(',') });
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       void syncDailyTotal(total);

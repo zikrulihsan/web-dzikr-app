@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { DzikrPeriod, getDzikrCount } from '@/data/dzikrData';
+import { DzikrPeriod, getDzikrCount, getDzikrList } from '@/data/dzikrData';
+import { trackEvent } from '@/lib/analytics';
 import { localDayKey } from '@/lib/localDay';
 
 export type ThemePreference = 'dark' | 'light' | 'auto';
@@ -33,6 +34,12 @@ const normalizeProgress = (value: unknown): PeriodProgress => {
   return value && typeof value === 'object' ? (value as PeriodProgress) : {};
 };
 
+/** Rounds whose every dzikr is complete, e.g. ['pagi']. */
+export const finishedPeriods = (progress: ProgressState): DzikrPeriod[] =>
+  PERIODS.filter((period) =>
+    getDzikrList(period).every((item) => (progress?.[period]?.[item.id] ?? 0) >= item.count),
+  );
+
 /** Reps done across both parts of the day — what the leaderboard counts. */
 export const totalCompleted = (progress: ProgressState): number =>
   PERIODS.reduce(
@@ -55,6 +62,8 @@ interface AppSettings {
   focusMode: boolean;
   /** Name shown to others on the community page; empty means "Hamba Allah". */
   displayName: string;
+  /** Drop-down banners announcing who else is reading right now. */
+  showPresenceBanner: boolean;
 }
 
 interface DzikrState {
@@ -88,13 +97,14 @@ const defaultSettings: AppSettings = {
   showTranslation: true,
   showLatin: true,
   showDescription: true,
-  countingMethod: 'counter',
+  countingMethod: 'penanda',
   arabicFontSize: 'medium',
   latinFontSize: 'medium',
   translationFontSize: 'medium',
   showActionHint: true,
   focusMode: false,
   displayName: '',
+  showPresenceBanner: true,
 };
 
 export const useDzikrStore = create<DzikrState>()(
@@ -150,6 +160,7 @@ export const useDzikrStore = create<DzikrState>()(
 
       resetAllProgress: () => {
         const { progress, getActivePeriod } = get();
+        trackEvent('dzikr_progress_reset', { period: getActivePeriod() });
         set({
           progress: { ...progress, [getActivePeriod()]: {} },
           currentIndex: 0,
@@ -164,13 +175,18 @@ export const useDzikrStore = create<DzikrState>()(
 
         const period = getActivePeriod();
         const completed = progress[period][dzikrId] ?? 0;
-        // Don't exceed the required count
-        set({
-          progress: {
-            ...progress,
-            [period]: { ...progress[period], [dzikrId]: Math.min(completed + 1, target) },
-          },
-        });
+        if (completed >= target) return;
+        const periodProgress = { ...progress[period], [dzikrId]: completed + 1 };
+        set({ progress: { ...progress, [period]: periodProgress } });
+
+        // Report the moment a dzikr, and then the whole round, is finished.
+        if (completed + 1 === target) {
+          trackEvent('dzikr_complete', { dzikr_id: dzikrId, period });
+          const list = getDzikrList(period);
+          if (list.every((item) => (periodProgress[item.id] ?? 0) >= item.count)) {
+            trackEvent('dzikr_period_complete', { period, dzikr_total: list.length });
+          }
+        }
       },
 
       decrementCount: (dzikrId: number) => {
@@ -207,7 +223,16 @@ export const useDzikrStore = create<DzikrState>()(
     }),
     {
       name: 'dzikr-storage',
-      version: 2,
+      version: 3,
+      // v3 makes one tap per dzikr the default. Stored settings always carry a
+      // counting method (the old default was written along with them), so move
+      // everyone over once; Pengaturan still switches back to the counter.
+      migrate: (persisted, version) => {
+        const state = persisted as { settings?: Partial<AppSettings> } | undefined;
+        if (version < 3 && state?.settings) state.settings.countingMethod = 'penanda';
+        // The merge below folds whatever is stored onto the defaults.
+        return state as DzikrState;
+      },
       partialize: (state) => ({
         currentIndex: state.currentIndex,
         progress: state.progress,

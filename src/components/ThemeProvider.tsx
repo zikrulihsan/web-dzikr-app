@@ -2,6 +2,7 @@
 
 import React, { useEffect } from 'react';
 import { useResolvedTheme } from '@/lib/useResolvedTheme';
+import { useDzikrStore } from '@/store/dzikrStore';
 
 interface ThemeProviderProps {
   children: React.ReactNode;
@@ -14,10 +15,20 @@ const THEME_COLOR = {
 } as const;
 
 const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
-  const theme = useResolvedTheme();
+  const resolved = useResolvedTheme();
+  const preference = useDzikrStore((state) => state.settings.theme ?? 'auto');
 
-  // Apply theme to document
+  // Apply theme to document. On 'auto' the system preference is read here
+  // directly: useResolvedTheme starts at 'light' until its own effect runs,
+  // and applying that would flash the light palette over the dark one that
+  // the inline script in layout.tsx already painted.
   useEffect(() => {
+    const theme =
+      preference !== 'auto'
+        ? preference
+        : typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches
+          ? 'dark'
+          : 'light';
     document.documentElement.setAttribute('data-theme', theme);
 
     // Keep the browser/status bar in step with the chosen theme rather than
@@ -30,7 +41,7 @@ const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
     }
     meta.removeAttribute('media');
     meta.content = THEME_COLOR[theme];
-  }, [theme]);
+  }, [preference, resolved]);
 
   return (
     <div style={{ 

@@ -8,6 +8,7 @@ interface PresenceMeta {
   name: string;
   tag: string;     // dzikr currently being read
   total: number;   // reps completed today (their progress)
+  done: string;    // rounds finished today, e.g. "pagi" or "pagi,petang"
   since: string;   // when they opened the app this visit
 }
 
@@ -16,9 +17,16 @@ export interface PresentPerson extends PresenceMeta {
   isMe: boolean;
 }
 
-export interface PresenceJoin {
+export type PresenceEventKind = 'join' | 'done';
+
+/** Something worth announcing about someone else, as it happens. */
+export interface PresenceEvent {
+  id: string;
   key: string;
   name: string;
+  kind: PresenceEventKind;
+  /** For "done": the round they just finished. */
+  period?: string;
   at: number;
 }
 
@@ -27,8 +35,8 @@ export interface PresenceSnapshot {
   ready: boolean;
   /** Everyone online, you included, newest arrival first. */
   people: PresentPerson[];
-  /** People who arrived after you did, newest first (capped). */
-  joins: PresenceJoin[];
+  /** Arrivals and finished rounds seen since you joined, newest first (capped). */
+  events: PresenceEvent[];
 }
 
 const CHANNEL = 'dzikr-presence';
@@ -37,9 +45,9 @@ const TRACK_INTERVAL_MS = 2000;
 // Moving between pages unmounts one user of the channel just before the next
 // mounts; a short grace keeps that from showing up as a leave + join to others.
 const LEAVE_GRACE_MS = 4000;
-const MAX_JOINS = 8;
+const MAX_EVENTS = 12;
 
-const EMPTY: PresenceSnapshot = { ready: false, people: [], joins: [] };
+const EMPTY: PresenceSnapshot = { ready: false, people: [], events: [] };
 
 let snapshot: PresenceSnapshot = EMPTY;
 const listeners = new Set<() => void>();
@@ -52,8 +60,8 @@ let users = 0;
 let leaveTimer: ReturnType<typeof setTimeout> | null = null;
 let trackTimer: ReturnType<typeof setTimeout> | null = null;
 let lastTrackAt = 0;
-let knownKeys: Set<string> | null = null;
-let payload: PresenceMeta = { name: '', tag: '', total: 0, since: new Date().toISOString() };
+let known: Map<string, string> | null = null; // key -> done, as of the last sync
+let payload: PresenceMeta = { name: '', tag: '', total: 0, done: '', since: new Date().toISOString() };
 
 function emit(next: PresenceSnapshot) {
   snapshot = next;
@@ -70,24 +78,36 @@ function readState(ch: RealtimeChannel) {
       name: latest?.name ?? '',
       tag: latest?.tag ?? '',
       total: latest?.total ?? 0,
+      done: latest?.done ?? '',
       since: latest?.since ?? '',
     };
   });
   people.sort((a, b) => b.since.localeCompare(a.since));
 
-  // Keys new since the last sync are arrivals. The first sync is everyone who
-  // was already here, which isn't news.
-  const keys = new Set(people.map((p) => p.key));
-  let joins = snapshot.joins;
-  if (knownKeys) {
-    const fresh = people
-      .filter((p) => !p.isMe && !knownKeys!.has(p.key))
-      .map((p) => ({ key: p.key, name: p.name, at: Date.now() }));
-    if (fresh.length) joins = [...fresh, ...joins].slice(0, MAX_JOINS);
+  // Keys new since the last sync are arrivals, and a round added to someone's
+  // "done" list is a finish. The first sync is everyone who was already here,
+  // which isn't news.
+  const now = Date.now();
+  const fresh: PresenceEvent[] = [];
+  if (known) {
+    for (const p of people) {
+      if (p.isMe) continue;
+      const before = known.get(p.key);
+      if (before === undefined) {
+        fresh.push({ id: `${p.key}-join-${now}`, key: p.key, name: p.name, kind: 'join', at: now });
+        continue;
+      }
+      const had = new Set(before.split(',').filter(Boolean));
+      const finished = p.done.split(',').filter((round) => round && !had.has(round));
+      for (const period of finished) {
+        fresh.push({ id: `${p.key}-done-${period}-${now}`, key: p.key, name: p.name, kind: 'done', period, at: now });
+      }
+    }
   }
-  knownKeys = keys;
+  known = new Map(people.map((p) => [p.key, p.done]));
+  const events = fresh.length ? [...fresh, ...snapshot.events].slice(0, MAX_EVENTS) : snapshot.events;
 
-  emit({ ready: true, people, joins });
+  emit({ ready: true, people, events });
 }
 
 function track() {
@@ -134,7 +154,7 @@ function leave() {
   const ch = channel;
   channel = null;
   joined = false;
-  knownKeys = null;
+  known = null;
   if (trackTimer) clearTimeout(trackTimer);
   trackTimer = null;
   if (ch && supabase) void supabase.removeChannel(ch);

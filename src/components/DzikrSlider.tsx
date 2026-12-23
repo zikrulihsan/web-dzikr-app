@@ -13,6 +13,10 @@ import DzikrCard from './DzikrCard';
 import LivePresence from './LivePresence';
 import Icon from './Icon';
 
+// A tap on the right of the card counts (and, once the dzikr is done, slides
+// on to the next card, the same as a swipe); a tap on the left slides back to
+// the previous one.
+
 const DzikrSlider: React.FC = () => {
   const {
     currentIndex,
@@ -23,13 +27,10 @@ const DzikrSlider: React.FC = () => {
     decrementCount,
     resetCount,
     settings,
-    updateSettings,
   } = useDzikrStore();
   const [isClient, setIsClient] = useState(false);
   const [swiperInstance, setSwiperInstance] = useState<SwiperType | null>(null);
-  const [pulsingDzikrId, setPulsingDzikrId] = useState<number | null>(null);
   const contentContainerRef = useRef<HTMLDivElement>(null);
-  const pulseTimerRef = useRef<number | null>(null);
   const previousPeriodRef = useRef<DzikrPeriod | null>(null);
 
   useScoreSync();
@@ -52,10 +53,7 @@ const DzikrSlider: React.FC = () => {
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      if (pulseTimerRef.current) window.clearTimeout(pulseTimerRef.current);
-    };
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activeIndex, dzikrList.length, setCurrentIndex]);
 
   // Crossing into the other part of the day starts a fresh reading session.
@@ -75,16 +73,26 @@ const DzikrSlider: React.FC = () => {
   }, [activeIndex, swiperInstance]);
 
   const currentDzikr = dzikrList[activeIndex];
+  const completedCount = dzikrList.filter((dzikr) => getCompletionPercentage(dzikr.id) === 100).length;
   const currentProgress = getProgress(currentDzikr.id);
   const isCompleted = currentProgress >= currentDzikr.count;
 
-  const moveNext = (delay = 0) => {
+  const moveNext = () => {
     if (activeIndex < dzikrList.length - 1) {
-      window.setTimeout(() => {
-        setCurrentIndex(activeIndex + 1);
-        scrollContentToTop();
-      }, delay);
+      setCurrentIndex(activeIndex + 1);
+      scrollContentToTop();
     }
+  };
+
+  const movePrevious = () => {
+    if (activeIndex === 0) return;
+    setCurrentIndex(activeIndex - 1);
+    scrollContentToTop();
+  };
+
+  const handleCardTap = (side: 'left' | 'right') => {
+    if (side === 'left') movePrevious();
+    else handleIncrement();
   };
 
   const handleIncrement = () => {
@@ -94,24 +102,36 @@ const DzikrSlider: React.FC = () => {
     }
 
     if ('vibrate' in navigator) navigator.vibrate(10);
-    setPulsingDzikrId(currentDzikr.id);
-    if (pulseTimerRef.current) window.clearTimeout(pulseTimerRef.current);
-    pulseTimerRef.current = window.setTimeout(() => setPulsingDzikrId(null), 420);
+
+    const finishes =
+      settings.countingMethod === 'penanda' || currentProgress + 1 >= currentDzikr.count;
 
     if (settings.countingMethod === 'penanda') {
       for (let count = currentProgress; count < currentDzikr.count; count += 1) {
         incrementCount(currentDzikr.id);
       }
-      moveNext(500);
-      return;
+    } else {
+      incrementCount(currentDzikr.id);
     }
 
-    incrementCount(currentDzikr.id);
-    if (currentProgress + 1 >= currentDzikr.count) moveNext(650);
+    if (finishes) moveNext();
   };
 
   return (
     <div className="slider-shell">
+      <div className={`reading-glow is-${activePeriod}`} aria-hidden="true" />
+
+      <div
+        className="top-progress"
+        role="progressbar"
+        aria-label="Progres dzikr"
+        aria-valuemin={0}
+        aria-valuemax={dzikrList.length}
+        aria-valuenow={completedCount}
+      >
+        <span style={{ width: `${(completedCount / dzikrList.length) * 100}%` }} />
+      </div>
+
       <LivePresence />
 
       <div className="progress-rail" aria-label="Daftar progres dzikr">
@@ -169,8 +189,7 @@ const DzikrSlider: React.FC = () => {
               <SwiperSlide key={dzikr.id}>
                 <DzikrCard
                   dzikr={dzikr}
-                  isPulsing={pulsingDzikrId === dzikr.id}
-                  onTap={index === activeIndex ? handleIncrement : undefined}
+                  onTap={index === activeIndex ? handleCardTap : undefined}
                 />
               </SwiperSlide>
             ))}
@@ -184,24 +203,6 @@ const DzikrSlider: React.FC = () => {
 
       {isClient && (
         <div className="action-float">
-          {(settings.showActionHint ?? true) && (
-            <div className="action-label" role="status">
-              <span>
-                {isCompleted
-                  ? 'Lanjut dzikr berikutnya'
-                  : settings.countingMethod === 'counter'
-                    ? 'Tap + untuk 1 bacaan'
-                    : 'Tap ✓ untuk tandai selesai'}
-              </span>
-              <button
-                type="button"
-                onClick={() => updateSettings({ showActionHint: false })}
-                aria-label="Sembunyikan petunjuk tombol"
-              >
-                ×
-              </button>
-            </div>
-          )}
           <div className={`action-corrections ${currentProgress === 0 ? 'is-hidden' : ''}`}>
             <button
               className="action-small"
