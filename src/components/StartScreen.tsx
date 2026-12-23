@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useActivePeriod } from '@/lib/useDzikrPeriod';
 import { periodLabel } from '@/lib/dzikrPeriod';
 import { prayerLabel } from '@/lib/prayerTimes';
@@ -18,6 +18,10 @@ interface StartScreenProps {
 const StartScreen: React.FC<StartScreenProps> = ({ onStart }) => {
   const period = useActivePeriod();
   const { next, previous, now, location } = usePrayerTimes();
+  // The static HTML can only guess the period (it always says pagi), so the
+  // title stays hidden until the clock has been read on the device.
+  const [isReady, setIsReady] = useState(false);
+  useEffect(() => setIsReady(true), []);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -47,7 +51,7 @@ const StartScreen: React.FC<StartScreenProps> = ({ onStart }) => {
 
       <div className="start-center">
         <span className="start-greeting">Assalamu&apos;alaykum Warahmatullahi Wabarakatuh</span>
-        <h1 className="start-title">{periodLabel[period]}</h1>
+        <h1 className={`start-title${isReady ? '' : ' is-pending'}`}>{periodLabel[period]}</h1>
 
         <div className="start-tap" aria-hidden="true">
           <span className="start-ripple" />

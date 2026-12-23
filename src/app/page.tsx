@@ -7,6 +7,7 @@ import FocusMenu from '@/components/FocusMenu';
 import Onboarding from '@/components/Onboarding';
 import StartScreen from '@/components/StartScreen';
 import { useFocusMode } from '@/lib/useFocusMode';
+import { trackEvent } from '@/lib/analytics';
 
 export default function Home() {
   const { isFocusMode, enterFocusMode } = useFocusMode();
@@ -17,6 +18,7 @@ export default function Home() {
   const handleStart = useCallback(() => {
     enterFocusMode();
     setHasStarted(true);
+    trackEvent('dzikr_start');
   }, [enterFocusMode]);
 
   return (
