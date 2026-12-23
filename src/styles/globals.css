@@ -1151,7 +1151,6 @@ input:focus-visible {
 
 .start-screen {
   align-items: center;
-  animation: start-in 420ms ease both;
   background: var(--background-color);
   color: var(--text-primary);
   cursor: pointer;
@@ -1166,6 +1165,20 @@ input:focus-visible {
   -webkit-user-select: none;
   user-select: none;
   z-index: 80;
+}
+
+.start-screen > * {
+  /* Only the content fades in: the screen itself is opaque from the first
+     frame so the reader underneath never shows through while loading. */
+  animation: start-in 420ms ease both;
+}
+
+.start-title {
+  transition: opacity 240ms ease;
+}
+
+.start-title.is-pending {
+  opacity: 0;
 }
 
 .start-screen:focus {
