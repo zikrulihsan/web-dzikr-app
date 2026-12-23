@@ -252,24 +252,6 @@ input:focus-visible {
   background: var(--success-color);
 }
 
-/* The start screen's glow carries on behind the cards. */
-.reading-glow {
-  background: radial-gradient(circle, rgba(var(--gold-color), 0.22) 0%, transparent 62%);
-  height: 140vmax;
-  left: 50%;
-  pointer-events: none;
-  position: absolute;
-  top: -70vmax;
-  transform: translateX(-50%);
-  width: 140vmax;
-}
-
-.reading-glow.is-petang {
-  background: radial-gradient(circle, rgba(var(--secondary-color), 0.24) 0%, transparent 62%);
-  bottom: -80vmax;
-  top: auto;
-}
-
 .slider-content {
   flex: 1;
   position: relative;
@@ -1185,23 +1167,6 @@ input:focus-visible {
   outline: none;
 }
 
-.start-glow {
-  background: radial-gradient(circle, rgba(var(--gold-color), 0.22) 0%, transparent 62%);
-  height: 140vmax;
-  left: 50%;
-  pointer-events: none;
-  position: absolute;
-  top: -70vmax;
-  transform: translateX(-50%);
-  width: 140vmax;
-}
-
-.start-screen.is-petang .start-glow {
-  background: radial-gradient(circle, rgba(var(--secondary-color), 0.24) 0%, transparent 62%);
-  top: auto;
-  bottom: -80vmax;
-}
-
 .start-top {
   align-items: center;
   color: var(--text-secondary);
@@ -1467,4 +1432,373 @@ input:focus-visible {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ---- Langit hidup: warna langit mengikuti waktu shalat ---- */
+
+/* Registered so a change of colour eases over a few seconds instead of
+   snapping when the half-minute refresh lands. */
+@property --sky-top { syntax: '<color>'; inherits: true; initial-value: #0c1733; }
+@property --sky-mid { syntax: '<color>'; inherits: true; initial-value: #1a2950; }
+@property --sky-bottom { syntax: '<color>'; inherits: true; initial-value: #2b3a63; }
+@property --sky-glow-y { syntax: '<percentage>'; inherits: true; initial-value: 90%; }
+@property --sky-stars { syntax: '<number>'; inherits: true; initial-value: 0; }
+
+.sky {
+  inset: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+  transition: opacity 700ms ease;
+}
+
+/* Colour changes ease only once the first sky is painted; otherwise the
+   page would open on night and drift to the real sky over six seconds. */
+.sky.is-live {
+  transition:
+    opacity 700ms ease,
+    --sky-top 6s ease,
+    --sky-mid 6s ease,
+    --sky-bottom 6s ease,
+    --sky-glow-y 6s ease,
+    --sky-stars 6s ease;
+}
+
+.sky.is-ready {
+  opacity: 1;
+}
+
+.sky-gradient,
+.sky-glow,
+.sky-stars {
+  inset: 0;
+  position: absolute;
+}
+
+.sky-gradient {
+  background: linear-gradient(to bottom, var(--sky-top) 0%, var(--sky-mid) 58%, var(--sky-bottom) 100%);
+}
+
+.sky-glow {
+  background: radial-gradient(
+    ellipse 90% 60% at 50% var(--sky-glow-y),
+    rgba(var(--sky-glow), 0.55) 0%,
+    rgba(var(--sky-glow), 0.18) 38%,
+    transparent 70%
+  );
+}
+
+.sky-stars {
+  opacity: var(--sky-stars);
+}
+
+/* Keep the middle of the screen, where the words are, clear of stars. */
+.sky.is-full .sky-stars {
+  -webkit-mask-image: radial-gradient(ellipse 48% 34% at 50% 48%, transparent 55%, #000 100%);
+  mask-image: radial-gradient(ellipse 48% 34% at 50% 48%, transparent 55%, #000 100%);
+}
+
+.sky-stars span {
+  background: #fff7e2;
+  border-radius: 50%;
+  box-shadow: 0 0 4px rgba(255, 247, 226, 0.7);
+  position: absolute;
+}
+
+.sky-stars span.is-twinkle {
+  animation: sky-twinkle 4.8s ease-in-out infinite;
+}
+
+.sky-stars .sky-crescent {
+  animation: none;
+  background: transparent;
+  box-shadow: inset -7px 4px 0 0 #f6ecc8;
+  filter: drop-shadow(0 0 10px rgba(246, 236, 200, 0.55));
+  height: 26px;
+  left: auto;
+  right: 15%;
+  top: 11%;
+  transform: rotate(-18deg);
+  width: 26px;
+}
+
+@keyframes sky-twinkle {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.25; transform: scale(0.7); }
+}
+
+/* Dark theme: the day sky is dimmed so the screen never blazes at night-mode readers. */
+[data-theme="dark"] .sky.is-ink-dark .sky-gradient,
+[data-theme="dark"] .sky.is-ink-dark .sky-glow {
+  filter: brightness(0.4) saturate(0.85);
+}
+
+/* Behind the cards the sky is only a window at the top and bottom edges,
+   so the reading column in the middle keeps the plain page colour. */
+.sky.is-ambient {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 38%, transparent 62%, #000 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 38%, transparent 62%, #000 100%);
+}
+
+.sky.is-ambient.is-ready {
+  opacity: 0.32;
+}
+
+.sky.is-ambient.is-ink-light.is-ready {
+  opacity: 0.16;
+}
+
+.sky.is-ambient .sky-stars {
+  display: none;
+}
+
+[data-theme="dark"] .sky.is-ambient.is-ready {
+  opacity: 0.6;
+}
+
+[data-theme="dark"] .sky.is-ambient .sky-stars {
+  display: block;
+}
+
+/* Text over a night sky (or anything in the dark theme) turns light. */
+.start-screen[data-ink="light"],
+.completion[data-ink="light"],
+[data-theme="dark"] .start-screen,
+[data-theme="dark"] .completion {
+  --text-primary: #f7f1e3;
+  --text-secondary: rgba(247, 241, 227, 0.8);
+  --text-tertiary: rgba(247, 241, 227, 0.6);
+  --primary-color: 247, 241, 227;
+  --surface-color: rgba(255, 255, 255, 0.1);
+  --border-color: rgba(255, 255, 255, 0.16);
+  --shadow-color: rgba(0, 0, 0, 0.3);
+  --gold-color: 240, 204, 120;
+  --completion-line: rgba(240, 204, 120, 0.85);
+}
+
+.start-screen[data-ink="light"] .start-prayer,
+[data-theme="dark"] .start-screen .start-prayer {
+  background: rgba(8, 12, 32, 0.26);
+}
+
+.start-screen[data-ink="light"] .app-brand-mark,
+[data-theme="dark"] .start-screen .app-brand-mark {
+  color: #1c2444;
+}
+
+.start-screen > .sky {
+  /* The sky fades in on its own once the clock is read. */
+  animation: none;
+}
+
+.start-screen .start-dot {
+  transition: background 600ms ease;
+}
+
+.start-screen[data-ink="light"] .start-dot,
+[data-theme="dark"] .start-screen .start-dot {
+  box-shadow: 0 0 34px rgba(247, 241, 227, 0.35);
+}
+
+/* ---- Momen selesai ---- */
+
+.completion {
+  --completion-line: rgba(176, 128, 40, 0.75);
+  align-items: center;
+  animation: completion-in 700ms ease both;
+  background: var(--background-color);
+  color: var(--text-primary);
+  cursor: pointer;
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  overflow-y: auto;
+  padding: calc(env(safe-area-inset-top) + 28px) 24px calc(env(safe-area-inset-bottom) + 28px);
+  position: fixed;
+  -webkit-user-select: none;
+  user-select: none;
+  z-index: 90;
+}
+
+.completion-bloom {
+  animation: completion-bloom 2.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  background: radial-gradient(circle, rgba(var(--gold-color), 0.7) 0%, rgba(var(--gold-color), 0.18) 40%, transparent 68%);
+  border-radius: 50%;
+  height: 80vmax;
+  left: 50%;
+  margin: -40vmax 0 0 -40vmax;
+  pointer-events: none;
+  position: fixed;
+  top: 34%;
+  width: 80vmax;
+}
+
+.completion-content {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: auto 0;
+  max-width: 380px;
+  position: relative;
+  text-align: center;
+}
+
+.completion-content > *:not(.completion-emblem) {
+  animation: completion-rise 900ms ease both;
+}
+
+.completion-emblem {
+  height: 176px;
+  margin-bottom: 10px;
+  position: relative;
+  width: 176px;
+}
+
+.completion-rosette {
+  fill: none;
+  height: 100%;
+  overflow: visible;
+  stroke: var(--completion-line);
+  stroke-linejoin: round;
+  stroke-width: 0.9;
+  width: 100%;
+}
+
+.completion-rosette polygon,
+.completion-rosette circle {
+  animation: completion-draw 2.2s cubic-bezier(0.4, 0, 0.2, 1) both;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.rosette-ring.is-inner > * { animation-delay: 0.15s; }
+.rosette-ring.is-middle > * { animation-delay: 0.4s; }
+.rosette-ring.is-outer > * { animation-delay: 0.7s; }
+
+.rosette-ring.is-outer {
+  animation: completion-spin 140s linear infinite;
+}
+
+.rosette-ring.is-middle {
+  animation: completion-spin 90s linear infinite reverse;
+}
+
+.completion-check {
+  align-items: center;
+  animation: completion-pop 700ms cubic-bezier(0.3, 1.5, 0.5, 1) 1.1s both;
+  background: rgb(var(--gold-color));
+  border-radius: 50%;
+  box-shadow: 0 0 40px rgba(var(--gold-color), 0.6);
+  display: flex;
+  height: 42px;
+  inset: 0;
+  justify-content: center;
+  margin: auto;
+  position: absolute;
+  width: 42px;
+}
+
+.completion-check svg {
+  fill: none;
+  height: 22px;
+  stroke: #2a2210;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.6;
+  width: 22px;
+}
+
+.completion-arabic {
+  animation-delay: 1.3s !important;
+  font-size: 40px;
+  line-height: 1.5;
+}
+
+.completion-title {
+  animation-delay: 1.5s !important;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.completion-sub {
+  animation-delay: 1.7s !important;
+  color: var(--text-secondary);
+  font-size: 15px;
+  margin: 0;
+}
+
+.completion-doa {
+  animation-delay: 2.2s !important;
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 22px 0 0;
+  padding-top: 20px;
+}
+
+.completion-doa figcaption {
+  color: var(--text-tertiary);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.completion-doa .arabic {
+  font-size: 23px;
+  line-height: 1.85;
+}
+
+.completion-doa blockquote {
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-style: italic;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.completion-doa small {
+  color: var(--text-tertiary);
+  font-size: 11.5px;
+}
+
+.completion-close {
+  animation-delay: 3s !important;
+  color: var(--text-tertiary);
+  font-size: 12.5px;
+  margin-top: 18px;
+}
+
+@keyframes completion-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes completion-bloom {
+  0% { opacity: 0; transform: scale(0.05); }
+  25% { opacity: 1; }
+  100% { opacity: 0.45; transform: scale(1.6); }
+}
+
+@keyframes completion-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes completion-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes completion-pop {
+  from { opacity: 0; transform: scale(0.3); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes completion-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
