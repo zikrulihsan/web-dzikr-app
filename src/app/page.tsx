@@ -6,6 +6,7 @@ import DzikrSlider from '@/components/DzikrSlider';
 import FocusMenu from '@/components/FocusMenu';
 import Onboarding from '@/components/Onboarding';
 import StartScreen from '@/components/StartScreen';
+import PresenceBanner from '@/components/PresenceBanner';
 import { useFocusMode } from '@/lib/useFocusMode';
 import { trackEvent } from '@/lib/analytics';
 
@@ -29,6 +30,7 @@ export default function Home() {
         <DzikrSlider />
       </div>
 
+      {hasStarted && <PresenceBanner />}
       {isFocusMode && hasStarted && <FocusMenu />}
       {isFocusMode && hasStarted && <Onboarding />}
       {!hasStarted && <StartScreen onStart={handleStart} />}

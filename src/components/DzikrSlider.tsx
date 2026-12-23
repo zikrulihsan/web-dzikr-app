@@ -10,6 +10,7 @@ import { useDzikrStore } from '@/store/dzikrStore';
 import { useScoreSync } from '@/lib/useScoreSync';
 import { usePeriodWatcher } from '@/lib/useDzikrPeriod';
 import DzikrCard from './DzikrCard';
+import LivePresence from './LivePresence';
 import Icon from './Icon';
 
 // A tap on the right of the card counts (and, once the dzikr is done, slides
@@ -130,6 +131,8 @@ const DzikrSlider: React.FC = () => {
       >
         <span style={{ width: `${(completedCount / dzikrList.length) * 100}%` }} />
       </div>
+
+      <LivePresence />
 
       <div className="progress-rail" aria-label="Daftar progres dzikr">
         {dzikrList.map((dzikr, index) => {

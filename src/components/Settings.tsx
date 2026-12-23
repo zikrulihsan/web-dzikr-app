@@ -6,6 +6,8 @@ import type { FontSizePreference, PeriodPreference, ThemePreference } from '@/st
 import { useFocusMode } from '@/lib/useFocusMode';
 import { useResolvedTheme } from '@/lib/useResolvedTheme';
 import { periodLabel } from '@/lib/dzikrPeriod';
+import { MAX_DISPLAY_NAME } from '@/lib/dzikrSync';
+import { supabase } from '@/lib/supabase';
 import Icon from './Icon';
 
 interface SettingsProps {
@@ -142,6 +144,37 @@ const Settings: React.FC<SettingsProps> = ({ isOpen, onClose }) => {
             tersedia bila memang dibutuhkan.
           </div>
         </div>
+
+        {supabase && (
+          <div className="settings-section">
+            <h3>Bersama</h3>
+            <label className="setting-stack">
+              <span className="setting-choice">
+                <span>Nama tampilan</span>
+                <small>Dilihat orang lain saat kamu sedang berdzikr dan di peringkat</small>
+              </span>
+              <input
+                className="setting-input"
+                type="text"
+                value={settings.displayName ?? ''}
+                maxLength={MAX_DISPLAY_NAME}
+                placeholder="Hamba Allah"
+                onChange={(event) => updateSettings({ displayName: event.target.value })}
+              />
+            </label>
+            <label className="setting-row">
+              <span className="setting-choice">
+                <span>Notifikasi dzikr bersama</span>
+                <small>Banner kecil dari atas saat ada yang sedang atau baru saja berdzikr</small>
+              </span>
+              <input
+                type="checkbox"
+                checked={settings.showPresenceBanner ?? true}
+                onChange={(event) => updateSettings({ showPresenceBanner: event.target.checked })}
+              />
+            </label>
+          </div>
+        )}
 
         <div className="settings-section">
           <h3>Tampilan</h3>

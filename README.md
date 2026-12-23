@@ -68,7 +68,7 @@ Copy `.env.example` to `.env.local` and fill in what you need.
 
 | Variable | Purpose |
 | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Enables the leaderboard and community presence |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Enables the leaderboard, live presence ("Ahmad sedang berdzikr" banners) and today's shared dzikr count |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Google Analytics 4 (`G-…`), loaded only when set. Sends page views plus the events `dzikr_start`, `dzikr_complete`, `dzikr_period_complete` and `dzikr_progress_reset` |
 | `NEXT_PUBLIC_UMAMI_WEBSITE_ID`, `NEXT_PUBLIC_UMAMI_SCRIPT_URL`, `NEXT_PUBLIC_UMAMI_DOMAINS` | Umami analytics, loaded only when the website ID is set |
 
@@ -76,7 +76,7 @@ Copy `.env.example` to `.env.local` and fill in what you need.
 
 1. Create a Supabase project.
 2. Enable **Anonymous sign-ins** (Authentication → Providers).
-3. Run [`supabase/schema.sql`](supabase/schema.sql) in the SQL editor.
+3. Run [`supabase/schema.sql`](supabase/schema.sql) in the SQL editor (safe to re-run).
 4. Put the project URL and anon key in `.env.local`.
 
 ## Project structure
