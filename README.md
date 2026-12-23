@@ -69,7 +69,7 @@ Copy `.env.example` to `.env.local` and fill in what you need.
 | Variable | Purpose |
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Enables the leaderboard and community presence |
-| `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Google Analytics, loaded only when set |
+| `NEXT_PUBLIC_GA_MEASUREMENT_ID` | Google Analytics 4 (`G-…`), loaded only when set. Sends page views plus the events `dzikr_start`, `dzikr_complete`, `dzikr_period_complete` and `dzikr_progress_reset` |
 | `NEXT_PUBLIC_UMAMI_WEBSITE_ID`, `NEXT_PUBLIC_UMAMI_SCRIPT_URL`, `NEXT_PUBLIC_UMAMI_DOMAINS` | Umami analytics, loaded only when the website ID is set |
 
 ### Supabase setup (optional)

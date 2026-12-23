@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { DzikrPeriod, getDzikrCount } from '@/data/dzikrData';
+import { DzikrPeriod, getDzikrCount, getDzikrList } from '@/data/dzikrData';
+import { trackEvent } from '@/lib/analytics';
 
 export type ThemePreference = 'dark' | 'light' | 'auto';
 export type PeriodPreference = DzikrPeriod | 'auto';
@@ -130,6 +131,7 @@ export const useDzikrStore = create<DzikrState>()(
 
       resetAllProgress: () => {
         const { progress, getActivePeriod } = get();
+        trackEvent('dzikr_progress_reset', { period: getActivePeriod() });
         set({
           progress: { ...progress, [getActivePeriod()]: {} },
           currentIndex: 0,
@@ -144,13 +146,18 @@ export const useDzikrStore = create<DzikrState>()(
 
         const period = getActivePeriod();
         const completed = progress[period][dzikrId] ?? 0;
-        // Don't exceed the required count
-        set({
-          progress: {
-            ...progress,
-            [period]: { ...progress[period], [dzikrId]: Math.min(completed + 1, target) },
-          },
-        });
+        if (completed >= target) return;
+        const periodProgress = { ...progress[period], [dzikrId]: completed + 1 };
+        set({ progress: { ...progress, [period]: periodProgress } });
+
+        // Report the moment a dzikr, and then the whole round, is finished.
+        if (completed + 1 === target) {
+          trackEvent('dzikr_complete', { dzikr_id: dzikrId, period });
+          const list = getDzikrList(period);
+          if (list.every((item) => (periodProgress[item.id] ?? 0) >= item.count)) {
+            trackEvent('dzikr_period_complete', { period, dzikr_total: list.length });
+          }
+        }
       },
 
       decrementCount: (dzikrId: number) => {
