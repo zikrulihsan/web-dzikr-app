@@ -13,9 +13,8 @@ const RIPPLE_MS = 1300;
 const MAX_RIPPLES = 6;
 
 /**
- * A drop of water where the screen was tapped: a bead that falls into the
- * surface and spreads in three thin rings. Returns the layer to render and a
- * function to call with the tap's position.
+ * Three thin circles that spread out from where the screen was tapped.
+ * Returns the layer to render and a function to call with the tap's position.
  */
 export function useTapRipples() {
   const [ripples, setRipples] = useState<Ripple[]>([]);
@@ -36,7 +35,6 @@ export function useTapRipples() {
           <span className="tap-ripple-ring" />
           <span className="tap-ripple-ring is-second" />
           <span className="tap-ripple-ring is-third" />
-          <span className="tap-ripple-drop" />
         </span>
       ))}
     </div>
