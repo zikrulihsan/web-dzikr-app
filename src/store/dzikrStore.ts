@@ -7,6 +7,8 @@ export type ThemePreference = 'dark' | 'light' | 'auto';
 export type PeriodPreference = DzikrPeriod | 'auto';
 type CountingMethod = 'penanda' | 'counter';
 export type FontSizePreference = 'small' | 'medium' | 'large';
+/** Which dark palette the dark theme uses: the original grey, night blue, or true black. */
+export type DarkTone = 'abu' | 'biru' | 'hitam';
 
 /** Reps completed, keyed by dzikr id. Pagi and petang are counted separately
  *  so finishing the morning round doesn't pre-fill the evening one. */
@@ -43,6 +45,7 @@ export const totalCompleted = (progress: ProgressState): number =>
 
 interface AppSettings {
   theme: ThemePreference;
+  darkTone: DarkTone;
   periodPreference: PeriodPreference;
   showTranslation: boolean;
   showLatin: boolean;
@@ -79,6 +82,7 @@ const THEME_CYCLE: ThemePreference[] = ['light', 'dark', 'auto'];
 
 const defaultSettings: AppSettings = {
   theme: 'auto',
+  darkTone: 'abu',
   periodPreference: 'auto',
   showTranslation: true,
   showLatin: true,
