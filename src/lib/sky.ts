@@ -19,9 +19,15 @@ export interface SkyState {
   stars: number;
   /** Whether text on top of this sky should be light (night) or dark (day). */
   ink: 'light' | 'dark';
+  /**
+   * Opacity of a plain veil (night-blue under light ink, cream under dark
+   * ink) laid over the sky where the colours alone would leave text below
+   * WCAG AA (4.5:1), mostly around sunrise and sunset. 0 most of the day.
+   */
+  veil: number;
 }
 
-type Rgb = [number, number, number];
+export type Rgb = [number, number, number];
 
 interface Keyframe {
   top: Rgb;
@@ -55,7 +61,7 @@ const SKY = {
   day: frame('#d3e2e8', '#f4efe4', '#f6eedd', '#ffe8b4', 12, 0),
   afternoon: frame('#d9e1dd', '#f4ebda', '#f5e0c2', '#fad296', 45, 0),
   golden: frame('#b4c4d2', '#f1d1a6', '#f1ae7a', '#faaa64', 82, 0),
-  sunset: frame('#3a3f74', '#b06a7e', '#f08b5e', '#f5825a', 100, 0.1),
+  sunset: frame('#2c3266', '#78466c', '#b9603f', '#dc7448', 100, 0.1),
   dusk: frame('#0d1636', '#2b2d5e', '#6b4567', '#a0648c', 100, 0.7),
 } satisfies Record<string, Keyframe>;
 
@@ -116,16 +122,99 @@ export function getSky(now: Date, location: Coordinates): SkyState {
   // Ease so each phase lingers near its anchor and moves faster in between.
   const eased = t * t * (3 - 2 * t);
 
-  const mid = mixRgb(from.mid, to.mid, eased);
-  return {
-    top: toHex(mixRgb(from.top, to.top, eased)),
-    mid: toHex(mid),
-    bottom: toHex(mixRgb(from.bottom, to.bottom, eased)),
-    glow: toTriplet(mixRgb(from.glow, to.glow, eased)),
+  const blended: Keyframe = {
+    top: mixRgb(from.top, to.top, eased),
+    mid: mixRgb(from.mid, to.mid, eased),
+    bottom: mixRgb(from.bottom, to.bottom, eased),
+    glow: mixRgb(from.glow, to.glow, eased),
     glowY: lerp(from.glowY, to.glowY, eased),
     stars: lerp(from.stars, to.stars, eased),
-    ink: luminance(mid) < 0.3 ? 'light' : 'dark',
   };
+  const ink = chooseInk(blended);
+  return {
+    top: toHex(blended.top),
+    mid: toHex(blended.mid),
+    bottom: toHex(blended.bottom),
+    glow: toTriplet(blended.glow),
+    glowY: blended.glowY,
+    stars: blended.stars,
+    ink,
+    veil: veilFor(blended, ink),
+  };
+}
+
+/** The ink colours the start and closing screens use (see globals.css). */
+export const INK_COLORS = {
+  dark: { primary: hex('#173d32'), secondary: hex('#43564e'), tertiary: hex('#4d5c56') },
+  light: { primary: hex('#f7f1e3'), secondary: hex('#f7f1e3'), tertiary: hex('#f7f1e3') },
+};
+/** Light ink is the same cream at falling opacity. */
+export const LIGHT_INK_ALPHA = { primary: 1, secondary: 0.9, tertiary: 0.78 };
+
+export const VEIL_COLORS: Record<SkyState['ink'], Rgb> = { light: hex('#0a0f24'), dark: hex('#f7f3ea') };
+
+/** The faintest ink on screen (captions) as it renders over `background`. */
+const faintestInk = (ink: SkyState['ink'], background: Rgb): Rgb =>
+  ink === 'dark'
+    ? INK_COLORS.dark.tertiary
+    : mixRgb(background, INK_COLORS.light.tertiary, LIGHT_INK_ALPHA.tertiary);
+
+/** The lightest veil that keeps even the captions at 4.5:1 from top to bottom. */
+function veilFor(sky: Keyframe, ink: SkyState['ink']): number {
+  for (let veil = 0; veil < 0.6; veil += 0.04) {
+    let legible = true;
+    for (let y = 2; y <= 96 && legible; y += 4) {
+      const background = mixRgb(colorAt(sky, y), VEIL_COLORS[ink], veil);
+      legible = contrast(faintestInk(ink, background), background) >= 4.5;
+    }
+    if (legible) return Number(veil.toFixed(2));
+  }
+  return 0.6;
+}
+
+/** Sky colour in the centre column at height y (0 top, 100 bottom), glow included. */
+function colorAt(sky: Keyframe, y: number): Rgb {
+  const base = y <= 58 ? mixRgb(sky.top, sky.mid, y / 58) : mixRgb(sky.mid, sky.bottom, (y - 58) / 42);
+  // Mirrors .sky-glow: an ellipse 60% of the height tall, alpha .55 → .18 → 0.
+  const distance = Math.abs(y - sky.glowY) / 60;
+  const alpha =
+    distance < 0.38
+      ? lerp(0.55, 0.18, distance / 0.38)
+      : distance < 0.7
+        ? lerp(0.18, 0, (distance - 0.38) / 0.32)
+        : 0;
+  return mixRgb(base, sky.glow, alpha);
+}
+
+export function skyColorAt(sky: SkyState, y: number): Rgb {
+  return colorAt(
+    { top: hex(sky.top), mid: hex(sky.mid), bottom: hex(sky.bottom), glow: sky.glow.split(',').map(Number) as Rgb, glowY: sky.glowY, stars: sky.stars },
+    y,
+  );
+}
+
+export const contrast = (a: Rgb, b: Rgb) => {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
+};
+
+/**
+ * Picks whichever ink reads better over the whole screen: the worst contrast
+ * of the body text against the sky from top to bottom decides, so a sky that
+ * is dark at the top and bright at the horizon still gets one legible ink.
+ */
+function chooseInk(sky: Keyframe): SkyState['ink'] {
+  let darkWorst = Infinity;
+  let lightWorst = Infinity;
+  for (let y = 10; y <= 80; y += 10) {
+    const background = colorAt(sky, y);
+    darkWorst = Math.min(darkWorst, contrast(INK_COLORS.dark.secondary, background));
+    lightWorst = Math.min(
+      lightWorst,
+      contrast(mixRgb(background, INK_COLORS.light.secondary, LIGHT_INK_ALPHA.secondary), background),
+    );
+  }
+  return lightWorst > darkWorst ? 'light' : 'dark';
 }
 
 /**

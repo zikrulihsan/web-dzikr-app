@@ -12,6 +12,7 @@ import { usePeriodWatcher } from '@/lib/useDzikrPeriod';
 import DzikrCard from './DzikrCard';
 import SkyBackdrop, { useSky } from './SkyBackdrop';
 import CompletionMoment from './CompletionMoment';
+import { clickPoint, useTapRipples } from './TapRipples';
 import { trackEvent } from '@/lib/analytics';
 import Icon from './Icon';
 
@@ -38,6 +39,7 @@ const DzikrSlider: React.FC = () => {
   const [showCompletion, setShowCompletion] = useState(false);
   const closeCompletion = useCallback(() => setShowCompletion(false), []);
   const sky = useSky();
+  const { addRipple, layer: rippleLayer } = useTapRipples();
 
   useScoreSync();
   const activePeriod = usePeriodWatcher();
@@ -113,7 +115,8 @@ const DzikrSlider: React.FC = () => {
     scrollContentToTop();
   };
 
-  const handleCardTap = (side: 'left' | 'right') => {
+  const handleCardTap = (side: 'left' | 'right', point: [number, number]) => {
+    addRipple(...point);
     if (side === 'left') movePrevious();
     else handleIncrement();
   };
@@ -142,7 +145,8 @@ const DzikrSlider: React.FC = () => {
 
   return (
     <div className="slider-shell">
-      <SkyBackdrop sky={sky} variant="ambient" />
+      {/* Each dzikr gets its own arrangement of stars and moon. */}
+      <SkyBackdrop sky={sky} variant="ambient" seed={activeIndex + 1} />
 
       <div
         className="top-progress"
@@ -249,7 +253,10 @@ const DzikrSlider: React.FC = () => {
           <button
             className={`action-main ${isCompleted ? 'is-complete' : ''}`}
             type="button"
-            onClick={handleIncrement}
+            onClick={(event) => {
+              addRipple(...clickPoint(event));
+              handleIncrement();
+            }}
             aria-label={isCompleted ? 'Lanjut ke dzikr berikutnya' : settings.countingMethod === 'penanda' ? 'Tandai selesai' : 'Tambah hitungan'}
           >
             {isCompleted ? (
@@ -262,6 +269,8 @@ const DzikrSlider: React.FC = () => {
           </button>
         </div>
       )}
+
+      {rippleLayer}
 
       {showCompletion && (
         <CompletionMoment period={activePeriod} sky={sky} onClose={closeCompletion} />

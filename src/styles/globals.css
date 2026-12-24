@@ -1443,6 +1443,7 @@ input:focus-visible {
 @property --sky-bottom { syntax: '<color>'; inherits: true; initial-value: #2b3a63; }
 @property --sky-glow-y { syntax: '<percentage>'; inherits: true; initial-value: 90%; }
 @property --sky-stars { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --sky-veil { syntax: '<number>'; inherits: true; initial-value: 0; }
 
 .sky {
   inset: 0;
@@ -1462,15 +1463,18 @@ input:focus-visible {
     --sky-mid 6s ease,
     --sky-bottom 6s ease,
     --sky-glow-y 6s ease,
-    --sky-stars 6s ease;
+    --sky-stars 6s ease,
+    --sky-veil 6s ease;
 }
 
 .sky.is-ready {
   opacity: 1;
 }
 
+.sky-paint,
 .sky-gradient,
 .sky-glow,
+.sky-veil,
 .sky-stars {
   inset: 0;
   position: absolute;
@@ -1489,7 +1493,17 @@ input:focus-visible {
   );
 }
 
+/* Around sunrise and sunset the colours alone can't carry text at 4.5:1;
+   sky.ts works out how much of this plain veil it takes (0 most of the day). */
+.sky-veil {
+  opacity: var(--sky-veil);
+}
+
+.sky.is-ink-light .sky-veil { background: #0a0f24; }
+.sky.is-ink-dark .sky-veil { background: #f7f3ea; }
+
 .sky-stars {
+  animation: sky-stars-in 1.2s ease both;
   opacity: var(--sky-stars);
 }
 
@@ -1516,10 +1530,6 @@ input:focus-visible {
   box-shadow: inset -7px 4px 0 0 #f6ecc8;
   filter: drop-shadow(0 0 10px rgba(246, 236, 200, 0.55));
   height: 26px;
-  left: auto;
-  right: 15%;
-  top: 11%;
-  transform: rotate(-18deg);
   width: 26px;
 }
 
@@ -1528,37 +1538,69 @@ input:focus-visible {
   50% { opacity: 0.25; transform: scale(0.7); }
 }
 
-/* Dark theme: the day sky is dimmed so the screen never blazes at night-mode readers. */
-[data-theme="dark"] .sky.is-ink-dark .sky-gradient,
-[data-theme="dark"] .sky.is-ink-dark .sky-glow {
-  filter: brightness(0.4) saturate(0.85);
+@keyframes sky-stars-in {
+  from { opacity: 0; }
+  to { opacity: var(--sky-stars); }
 }
 
-/* Behind the cards the sky is only a window at the top and bottom edges,
-   so the reading column in the middle keeps the plain page colour. */
-.sky.is-ambient {
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 38%, transparent 62%, #000 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, transparent 38%, transparent 62%, #000 100%);
+/* Dark theme: the day sky is dimmed so the screen never blazes at night-mode
+   readers, and the cream veil (meant for dark ink) is dropped. */
+[data-theme="dark"] .sky.is-ink-dark .sky-paint {
+  filter: brightness(0.36) saturate(0.85);
 }
 
-.sky.is-ambient.is-ready {
-  opacity: 0.32;
-}
-
-.sky.is-ambient.is-ink-light.is-ready {
-  opacity: 0.16;
-}
-
-.sky.is-ambient .sky-stars {
+[data-theme="dark"] .sky.is-ink-dark .sky-veil {
   display: none;
 }
 
-[data-theme="dark"] .sky.is-ambient.is-ready {
-  opacity: 0.6;
+/* Behind the cards the sky only lends its colour, through the `color` blend
+   mode: hue and saturation come from the sky, lightness stays the page's, so
+   the reading text keeps exactly the contrast it has without the sky. It is
+   also only a window at the top and bottom edges. */
+.sky.is-ambient .sky-paint {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 40%, transparent 60%, #000 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 40%, transparent 60%, #000 100%);
+  mix-blend-mode: color;
+  opacity: 0.55;
 }
 
-[data-theme="dark"] .sky.is-ambient .sky-stars {
-  display: block;
+.sky.is-ambient .sky-veil {
+  display: none;
+}
+
+[data-theme="dark"] .sky.is-ambient .sky-paint {
+  filter: none;
+  opacity: 0.8;
+}
+
+.sky.is-ambient .sky-stars {
+  /* Stars stay up by the title; only a few reach down to the first lines. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 12%, transparent 26%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 12%, transparent 26%);
+}
+
+.sky.is-ambient .sky-crescent {
+  opacity: 0.7;
+}
+
+/* On the light page, the night shows as soft slate stars and moon. */
+[data-theme="light"] .sky.is-ambient .sky-stars span {
+  background: #8d98b4;
+  box-shadow: none;
+}
+
+[data-theme="light"] .sky.is-ambient .sky-stars .sky-crescent {
+  background: transparent;
+  box-shadow: inset -7px 4px 0 0 #a9b2c9;
+  filter: none;
+}
+
+/* Captions on the start and closing screens, over a day sky, get a touch
+   darker than the app's usual greys so they clear 4.5:1 on every sky. */
+.start-screen[data-ink="dark"],
+.completion[data-ink="dark"] {
+  --text-secondary: #43564e;
+  --text-tertiary: #4d5c56;
 }
 
 /* Text over a night sky (or anything in the dark theme) turns light. */
@@ -1567,8 +1609,8 @@ input:focus-visible {
 [data-theme="dark"] .start-screen,
 [data-theme="dark"] .completion {
   --text-primary: #f7f1e3;
-  --text-secondary: rgba(247, 241, 227, 0.8);
-  --text-tertiary: rgba(247, 241, 227, 0.6);
+  --text-secondary: rgba(247, 241, 227, 0.9);
+  --text-tertiary: rgba(247, 241, 227, 0.78);
   --primary-color: 247, 241, 227;
   --surface-color: rgba(255, 255, 255, 0.1);
   --border-color: rgba(255, 255, 255, 0.16);
@@ -1801,4 +1843,67 @@ input:focus-visible {
 @keyframes completion-rise {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* ---- Tetesan air di setiap ketukan ---- */
+
+.tap-ripples {
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  position: fixed;
+  z-index: 70;
+}
+
+.tap-ripple {
+  height: 0;
+  position: absolute;
+  width: 0;
+}
+
+.tap-ripple-ring,
+.tap-ripple-drop {
+  border-radius: 50%;
+  left: 0;
+  position: absolute;
+  top: 0;
+}
+
+/* Rings are a little wider than tall, as on a surface seen at an angle. */
+.tap-ripple-ring {
+  animation: tap-ring 1.1s cubic-bezier(0.2, 0.6, 0.3, 1) both;
+  border: 2px solid rgba(var(--primary-color), 0.42);
+  box-shadow: inset 0 0 6px rgba(var(--primary-color), 0.12), 0 0 6px rgba(255, 255, 255, 0.25);
+  height: 120px;
+  margin: -60px 0 0 -60px;
+  width: 120px;
+}
+
+.tap-ripple-ring.is-second {
+  animation-delay: 0.12s;
+  border-width: 1.5px;
+}
+
+.tap-ripple-ring.is-third {
+  animation-delay: 0.26s;
+  border-width: 1px;
+}
+
+.tap-ripple-drop {
+  animation: tap-drop 420ms ease-in both;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.9), rgba(var(--primary-color), 0.32) 70%);
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  width: 12px;
+}
+
+@keyframes tap-ring {
+  0% { opacity: 0.9; transform: scale(0.08, 0.064); }
+  100% { opacity: 0; transform: scale(1, 0.8); }
+}
+
+@keyframes tap-drop {
+  0% { opacity: 0; transform: translateY(-14px) scale(0.7, 1.25); }
+  55% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: scale(1.6, 0.4); }
 }

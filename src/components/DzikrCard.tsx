@@ -7,8 +7,8 @@ import Icon from './Icon';
 
 interface DzikrCardProps {
   dzikr: DzikrItem;
-  /** Which half of the card was tapped: right reads on, left goes back. */
-  onTap?: (side: 'left' | 'right') => void;
+  /** Which half of the card was tapped (right reads on, left goes back), and where. */
+  onTap?: (side: 'left' | 'right', point: [x: number, y: number]) => void;
 }
 
 const DzikrCard: React.FC<DzikrCardProps> = ({ dzikr, onTap }) => {
@@ -47,7 +47,7 @@ const DzikrCard: React.FC<DzikrCardProps> = ({ dzikr, onTap }) => {
     const target = event.target as HTMLElement;
     if (!onTap || target.closest('button, a, input, label') || window.getSelection()?.toString()) return;
     const rect = event.currentTarget.getBoundingClientRect();
-    onTap(event.clientX < rect.left + rect.width / 2 ? 'left' : 'right');
+    onTap(event.clientX < rect.left + rect.width / 2 ? 'left' : 'right', [event.clientX, event.clientY]);
   };
 
   return (
