@@ -37,6 +37,37 @@
   --overlay-color: rgba(0, 0, 0, 0.74);
 }
 
+/* Two deeper dark palettes, picked by dragging up and down on the reading
+   screen or in Pengaturan. Every text colour clears 4.5:1 on its page. */
+[data-theme="dark"][data-tone="biru"] {
+  --background-color: #0b1224;
+  --surface-color: #141d33;
+  --surface-muted: #1d2742;
+  --text-primary: #e9edf6;
+  --text-secondary: #aeb7cc;
+  --text-tertiary: #8a94ab;
+  --border-color: rgba(190, 205, 255, 0.13);
+  --primary-color: 233, 237, 246;
+  --secondary-color: 150, 165, 200;
+  --success-color: #c9d3ea;
+  --shadow-color: rgba(0, 0, 0, 0.45);
+  --overlay-color: rgba(2, 6, 18, 0.78);
+}
+
+[data-theme="dark"][data-tone="hitam"] {
+  --background-color: #000000;
+  --surface-color: #121212;
+  --surface-muted: #1c1c1c;
+  --text-primary: #ededed;
+  --text-secondary: #b0b0b0;
+  --text-tertiary: #8c8c8c;
+  --border-color: rgba(255, 255, 255, 0.13);
+  --primary-color: 237, 237, 237;
+  --success-color: #d1d1d1;
+  --shadow-color: rgba(0, 0, 0, 0.6);
+  --overlay-color: rgba(0, 0, 0, 0.8);
+}
+
 html,
 body {
   height: 100%;
@@ -1886,4 +1917,56 @@ input:focus-visible {
 @keyframes tap-ring {
   0% { opacity: 0.9; transform: scale(0.08); }
   100% { opacity: 0; transform: scale(1); }
+}
+
+/* ---- Penanda nuansa saat menggeser naik-turun ---- */
+
+.tone-indicator {
+  align-items: center;
+  animation: tone-in 180ms ease both;
+  background: var(--surface-color);
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  box-shadow: 0 8px 24px var(--shadow-color);
+  color: var(--text-primary);
+  display: flex;
+  font-size: 13px;
+  font-weight: 600;
+  gap: 10px;
+  left: 50%;
+  padding: 8px 14px 8px 10px;
+  pointer-events: none;
+  position: fixed;
+  /* Low on the screen, so the words whose colours are being judged stay clear. */
+  bottom: calc(env(safe-area-inset-bottom) + 96px);
+  transform: translateX(-50%);
+  transition: background-color 300ms ease, color 300ms ease;
+  z-index: 75;
+}
+
+.tone-swatches {
+  display: flex;
+  gap: 5px;
+}
+
+.tone-swatches span {
+  border: 1px solid rgba(128, 128, 128, 0.45);
+  border-radius: 50%;
+  height: 12px;
+  transition: transform 160ms ease;
+  width: 12px;
+}
+
+.tone-swatches span.is-active {
+  box-shadow: 0 0 0 2px var(--surface-color), 0 0 0 3.5px rgb(var(--primary-color));
+  transform: scale(1.15);
+}
+
+.tone-label {
+  min-width: 72px;
+}
+
+@keyframes tone-in {
+  from { opacity: 0; transform: translate(-50%, 6px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
 }

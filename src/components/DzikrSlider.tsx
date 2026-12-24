@@ -13,6 +13,7 @@ import DzikrCard from './DzikrCard';
 import SkyBackdrop, { useSky } from './SkyBackdrop';
 import CompletionMoment from './CompletionMoment';
 import { clickPoint, useTapRipples } from './TapRipples';
+import { TONES, useToneDrag } from '@/lib/useToneDrag';
 import { trackEvent } from '@/lib/analytics';
 import Icon from './Icon';
 
@@ -34,12 +35,14 @@ const DzikrSlider: React.FC = () => {
   const [isClient, setIsClient] = useState(false);
   const [swiperInstance, setSwiperInstance] = useState<SwiperType | null>(null);
   const contentContainerRef = useRef<HTMLDivElement>(null);
+  const shellRef = useRef<HTMLDivElement>(null);
   const previousPeriodRef = useRef<DzikrPeriod | null>(null);
   const previousCompletionRef = useRef<{ period: DzikrPeriod; completed: number } | null>(null);
   const [showCompletion, setShowCompletion] = useState(false);
   const closeCompletion = useCallback(() => setShowCompletion(false), []);
   const sky = useSky();
   const { addRipple, layer: rippleLayer } = useTapRipples();
+  const toneShown = useToneDrag(shellRef);
 
   useScoreSync();
   const activePeriod = usePeriodWatcher();
@@ -144,7 +147,7 @@ const DzikrSlider: React.FC = () => {
   };
 
   return (
-    <div className="slider-shell">
+    <div className="slider-shell" ref={shellRef}>
       {/* Each dzikr gets its own arrangement of stars and moon. */}
       <SkyBackdrop sky={sky} variant="ambient" seed={activeIndex + 1} />
 
@@ -271,6 +274,21 @@ const DzikrSlider: React.FC = () => {
       )}
 
       {rippleLayer}
+
+      {toneShown !== null && (
+        <div className="tone-indicator" role="status" aria-live="polite">
+          <span className="tone-swatches" aria-hidden="true">
+            {TONES.map((tone, index) => (
+              <span
+                key={tone.id}
+                className={index === toneShown ? 'is-active' : ''}
+                style={{ background: tone.swatch }}
+              />
+            ))}
+          </span>
+          <span className="tone-label">{TONES[toneShown].label}</span>
+        </div>
+      )}
 
       {showCompletion && (
         <CompletionMoment period={activePeriod} sky={sky} onClose={closeCompletion} />
