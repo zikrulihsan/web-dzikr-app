@@ -15,7 +15,7 @@ import {
 
 // One location request per page load, however many components ask.
 let hasRequestedLocation = false;
-const LOCATION_EVENT = 'dzikr-location-change';
+export const LOCATION_EVENT = 'dzikr-location-change';
 
 interface PrayerState {
   location: PrayerLocation;
