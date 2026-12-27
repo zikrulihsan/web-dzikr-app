@@ -6,7 +6,7 @@ A mobile-first web app for reading the daily morning and evening dzikir
 (*dzikir pagi & petang*). Instead of scrolling, you tap: the right side of the
 card marks a dzikr as read and moves on, the left side goes back.
 
-**Live:** https://dzikir-harian.netlify.app
+**Live:** https://dzikr.ahsanproject.id
 
 > **Bahasa Indonesia:** Tap Tap Dzikr adalah aplikasi web untuk membaca dzikir
 > pagi dan petang. Tap sisi kanan kartu untuk lanjut, sisi kiri untuk kembali.

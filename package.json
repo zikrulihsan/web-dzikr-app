@@ -7,7 +7,7 @@
     "type": "git",
     "url": "https://github.com/zikrulihsan/web-dzikr-app.git"
   },
-  "homepage": "https://dzikir-harian.netlify.app",
+  "homepage": "https://dzikr.ahsanproject.id",
   "engines": {
     "node": ">=18.17"
   },
