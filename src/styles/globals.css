@@ -939,8 +939,10 @@ input:focus-visible {
 
 .focus-menu {
   position: fixed;
-  right: max(14px, env(safe-area-inset-right));
-  top: max(14px, env(safe-area-inset-top));
+  /* Line the button up with the card's 20px edge and centre it on the eyebrow
+     line, so it shares a right edge with the title-row mark and the divider. */
+  right: max(20px, env(safe-area-inset-right));
+  top: calc(env(safe-area-inset-top) + 12px);
   z-index: 60;
 }
 
@@ -1432,8 +1434,10 @@ input:focus-visible {
   width: 100%;
 }
 
-/* Room for the floating menu button on narrow screens. */
-.app-shell.is-focus .card-head {
+/* Room for the floating menu button on narrow screens. Only the eyebrow line
+   sits beside the button; the title row and divider keep the full width so the
+   done mark and counter end on the same edge as the button. */
+.app-shell.is-focus .card-eyebrow {
   padding-right: 44px;
 }
 
@@ -1448,7 +1452,7 @@ input:focus-visible {
   .dzikr-card { min-height: 520px; padding: 30px; }
   .action-float { right: max(24px, calc((100vw - 620px) / 2 + 18px)); }
   .settings-overlay { align-items: center; }
-  .app-shell.is-focus .card-head { padding-right: 0; }
+  .app-shell.is-focus .card-eyebrow { padding-right: 0; }
   .app-shell.is-focus .dzikr-card { padding-left: 30px; padding-right: 30px; }
 }
 
