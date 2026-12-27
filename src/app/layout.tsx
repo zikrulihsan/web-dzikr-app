@@ -18,7 +18,7 @@ const amiri = Amiri({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://dzikir-harian.netlify.app'),
+  metadataBase: new URL('https://dzikr.ahsanproject.id'),
   title: 'Tap Tap Dzikr — Jeda kecil untuk hati',
   description: 'Ganti kebiasaan tap tap medsos dengan tap tap dzikr.',
   openGraph: {
