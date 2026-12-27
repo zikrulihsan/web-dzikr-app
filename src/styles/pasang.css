@@ -1,0 +1,393 @@
+/* /pasang: the install page for the embeddable widget. It keeps one light
+   palette of its own, whatever theme the reader picked for the app. */
+
+.ps-page {
+  --ps-bg: #f3f0e8;
+  --ps-surface: #fffdf7;
+  --ps-ink: #173d32;
+  --ps-soft: #5f7069;
+  --ps-line: rgba(23, 61, 50, 0.14);
+  background: var(--ps-bg);
+  color: var(--ps-ink);
+  height: 100vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ps-wrap {
+  margin: 0 auto;
+  max-width: 1040px;
+  padding: 28px 20px 48px;
+}
+
+.ps-brand {
+  align-items: center;
+  color: var(--ps-ink);
+  display: inline-flex;
+  font-size: 14px;
+  font-weight: 650;
+  gap: 8px;
+  text-decoration: none;
+}
+
+.ps-mark {
+  align-items: center;
+  background: var(--ps-ink);
+  border-radius: 50%;
+  color: var(--ps-bg);
+  display: inline-flex;
+  font-size: 12px;
+  font-weight: 750;
+  height: 26px;
+  justify-content: center;
+  letter-spacing: -0.06em;
+  width: 26px;
+}
+
+.ps-hero h1 {
+  font-size: clamp(28px, 5vw, 44px);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+  margin: 22px 0 12px;
+  max-width: 640px;
+}
+
+.ps-hero p {
+  color: var(--ps-soft);
+  font-size: 16px;
+  line-height: 1.6;
+  margin: 0;
+  max-width: 620px;
+}
+
+.ps-builder {
+  align-items: start;
+  display: grid;
+  gap: 28px;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  margin-top: 32px;
+}
+
+.ps-options {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.ps-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ps-label {
+  color: var(--ps-soft);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ps-choice {
+  background: rgba(23, 61, 50, 0.06);
+  border-radius: 12px;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  width: fit-content;
+}
+
+.ps-choice button {
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+  color: var(--ps-soft);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 14px;
+}
+
+.ps-choice button.is-on {
+  background: var(--ps-surface);
+  box-shadow: 0 1px 3px rgba(23, 61, 50, 0.16);
+  color: var(--ps-ink);
+}
+
+.ps-swatches {
+  display: flex;
+  gap: 10px;
+}
+
+.ps-swatches button {
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  height: 30px;
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+  width: 30px;
+}
+
+.ps-swatches button.is-on {
+  outline-color: var(--ps-ink);
+}
+
+.ps-toggles {
+  flex-direction: row;
+  gap: 18px;
+}
+
+.ps-toggles label {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  font-size: 14px;
+  font-weight: 550;
+  gap: 8px;
+}
+
+.ps-toggles input {
+  accent-color: var(--ps-ink);
+  height: 16px;
+  width: 16px;
+}
+
+.ps-code {
+  background: #10261f;
+  border-radius: 16px;
+  color: #e9efe9;
+  margin-top: 6px;
+  overflow: hidden;
+}
+
+.ps-code-head {
+  align-items: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(233, 239, 233, 0.7);
+  display: flex;
+  font-size: 12px;
+  justify-content: space-between;
+  padding: 8px 10px 8px 16px;
+}
+
+.ps-code-head button,
+.ps-inline-code button {
+  background: #f2bd3a;
+  border: 0;
+  border-radius: 8px;
+  color: #10261f;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  min-width: 70px;
+  padding: 6px 12px;
+}
+
+.ps-code pre,
+.ps-notes pre {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0;
+  overflow-x: auto;
+  padding: 14px 16px 16px;
+  white-space: pre;
+}
+
+.ps-preview {
+  position: sticky;
+  top: 20px;
+}
+
+.ps-phone {
+  background: #0f1b17;
+  border-radius: 40px;
+  box-shadow: 0 30px 60px -24px rgba(23, 61, 50, 0.5);
+  padding: 10px;
+}
+
+.ps-fake-app {
+  background: #eef2f6;
+  border-radius: 31px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 680px;
+  overflow: hidden;
+  padding: 18px 14px;
+  position: relative;
+}
+
+.ps-fake-bar {
+  align-items: center;
+  color: #1e293b;
+  display: flex;
+  font-size: 16px;
+  font-weight: 700;
+  justify-content: space-between;
+  padding: 4px 4px 0;
+}
+
+.ps-fake-dot {
+  background: #cbd5e1;
+  border-radius: 50%;
+  height: 28px;
+  width: 28px;
+}
+
+.ps-fake-card {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  border-radius: 16px;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+}
+
+.ps-fake-card small {
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.ps-fake-card strong {
+  font-size: 18px;
+}
+
+.ps-embed {
+  border-radius: 20px;
+  box-shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.35);
+  flex: none;
+  overflow: hidden;
+}
+
+.ps-embed iframe,
+.ps-float-panel iframe {
+  border: 0;
+  display: block;
+  height: 470px;
+  width: 100%;
+}
+
+.ps-fake-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ps-fake-lines span {
+  background: #fff;
+  border-radius: 14px;
+  height: 64px;
+}
+
+.ps-float-panel {
+  border-radius: 20px;
+  bottom: 78px;
+  box-shadow: 0 20px 50px -16px rgba(15, 23, 42, 0.45);
+  left: 12px;
+  overflow: hidden;
+  position: absolute;
+  right: 12px;
+}
+
+.ps-float-btn {
+  background: #173d32;
+  border-radius: 999px;
+  bottom: 18px;
+  box-shadow: 0 10px 24px -8px rgba(23, 61, 50, 0.55);
+  color: #fffdf7;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 15px 20px;
+  position: absolute;
+  right: 16px;
+}
+
+.ps-notes {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 40px;
+}
+
+.ps-notes article {
+  background: var(--ps-surface);
+  border: 1px solid var(--ps-line);
+  border-radius: 18px;
+  min-width: 0;
+  padding: 18px;
+}
+
+.ps-notes h2 {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 0 0 6px;
+}
+
+.ps-notes p {
+  color: var(--ps-soft);
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 0 0 12px;
+}
+
+.ps-notes pre {
+  background: #10261f;
+  border-radius: 12px;
+  color: #e9efe9;
+  font-size: 12px;
+  padding: 12px;
+}
+
+.ps-inline-code {
+  align-items: center;
+  background: rgba(23, 61, 50, 0.06);
+  border-radius: 10px;
+  display: flex;
+  gap: 8px;
+  padding: 6px 6px 6px 10px;
+}
+
+.ps-inline-code code {
+  flex: 1;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 12px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ps-foot {
+  margin-top: 28px;
+  text-align: center;
+}
+
+.ps-foot a {
+  color: var(--ps-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+@media (max-width: 860px) {
+  .ps-builder {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ps-preview {
+    margin: 0 auto;
+    max-width: 360px;
+    position: static;
+    width: 100%;
+  }
+
+  .ps-notes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

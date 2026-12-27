@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Contoh: app lain yang memasang widget Tap Tap Dzikr</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #eef2f6; color: #1e293b; }
+    .note { background: #173d32; color: #fffdf7; font-size: 13px; padding: 10px 16px; text-align: center; }
+    .note a { color: #f2bd3a; font-weight: 600; }
+    .app { max-width: 460px; margin: 0 auto; padding: 18px 16px 120px; }
+    .bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .bar h1 { font-size: 20px; margin: 0; }
+    .bar small { color: #64748b; display: block; font-size: 13px; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; background: #cbd5e1; }
+    .next { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; border-radius: 18px; padding: 16px 18px; }
+    .next small { opacity: .8; }
+    .next strong { display: block; font-size: 28px; letter-spacing: -.02em; }
+    .times { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 12px 0 20px; }
+    .times div { background: #fff; border-radius: 12px; padding: 8px 4px; text-align: center; font-size: 12px; color: #64748b; }
+    .times b { display: block; color: #1e293b; font-size: 14px; }
+    h2 { font-size: 15px; margin: 22px 4px 10px; }
+    .card { background: #fff; border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; color: #475569; }
+    .toast { position: fixed; left: 50%; top: 16px; transform: translateX(-50%) translateY(-120%); background: #1e293b; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; transition: transform .35s cubic-bezier(.2,.8,.2,1); z-index: 2147483647; }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="note">
+    Ini contoh app buatan orang lain yang menempel widget dzikir.
+    <a id="switch" href="?mengambang">Lihat versi tombol mengambang</a> · <a href="/pasang">Cara pasang</a>
+  </div>
+
+  <div class="app">
+    <div class="bar">
+      <div><h1>Waktu Shalat</h1><small>Jakarta · Senin, 28 Desember</small></div>
+      <span class="avatar"></span>
+    </div>
+
+    <div class="next"><small>Berikutnya, Ashar</small><strong>15:12</strong><small>dalam 1 jam 20 menit</small></div>
+
+    <div class="times">
+      <div>Subuh<b>04:21</b></div><div>Dzuhur<b>11:52</b></div><div>Ashar<b>15:12</b></div><div>Maghrib<b>18:09</b></div><div>Isya<b>19:22</b></div>
+    </div>
+
+    <div id="dzikir-section">
+      <h2>Dzikir hari ini</h2>
+      <div id="dzikir"></div>
+    </div>
+
+    <h2>Kajian terbaru</h2>
+    <div class="card">Adab menuntut ilmu · 42 menit</div>
+    <div class="card">Tafsir surah Al-Mulk · 58 menit</div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // What a host app writes: one script tag, plus an optional listener.
+    var floating = location.search.indexOf('mengambang') !== -1;
+    var tag = document.createElement('script');
+    tag.src = '/widget.js';
+    tag.async = true;
+    if (floating) {
+      document.getElementById('dzikir-section').remove();
+      var link = document.getElementById('switch');
+      link.href = location.pathname;
+      link.textContent = 'Lihat versi di dalam halaman';
+    } else {
+      tag.setAttribute('data-target', '#dzikir');
+    }
+    document.body.appendChild(tag);
+
+    function toast(text) {
+      var el = document.getElementById('toast');
+      el.textContent = text;
+      el.classList.add('show');
+      setTimeout(function () { el.classList.remove('show'); }, 2600);
+    }
+    window.addEventListener('taptapdzikr:complete', function (event) {
+      toast('MasyaAllah, dzikir ' + event.detail.period + ' kamu selesai hari ini');
+    });
+  </script>
+</body>
+</html>

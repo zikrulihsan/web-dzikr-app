@@ -23,6 +23,8 @@ const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   // and applying that would flash the light palette over the dark one that
   // the inline script in layout.tsx already painted.
   useEffect(() => {
+    // The embeddable widget picks its theme from the host app's URL options.
+    if (document.documentElement.hasAttribute('data-theme-locked')) return;
     const theme =
       preference !== 'auto'
         ? preference
