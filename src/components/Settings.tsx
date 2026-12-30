@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useDzikrStore } from '@/store/dzikrStore';
 import type { FontSizePreference, PeriodPreference, ThemePreference } from '@/store/dzikrStore';
 import { useFocusMode } from '@/lib/useFocusMode';
@@ -35,6 +35,18 @@ const Settings: React.FC<SettingsProps> = ({ isOpen, onClose }) => {
   const { settings, updateSettings, detectedPeriod } = useDzikrStore();
   const { isFocusMode, enterFocusMode, exitFocusMode } = useFocusMode();
   const resolvedTheme = useResolvedTheme();
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [isOpen, onClose]);
 
   const theme = settings.theme ?? 'auto';
   const periodPreference = settings.periodPreference ?? 'auto';
@@ -119,6 +131,7 @@ const Settings: React.FC<SettingsProps> = ({ isOpen, onClose }) => {
               <small>Hitung dengan jari, lalu tap sekali untuk menandai dzikr selesai</small>
             </span>
             <input
+              className="setting-radio"
               type="radio"
               name="countingMethod"
               checked={settings.countingMethod === 'penanda'}
@@ -131,6 +144,7 @@ const Settings: React.FC<SettingsProps> = ({ isOpen, onClose }) => {
               <small>Tap setiap kali membaca. Pakai kalau memang perlu bantuan menghitung</small>
             </span>
             <input
+              className="setting-radio"
               type="radio"
               name="countingMethod"
               checked={settings.countingMethod === 'counter'}
@@ -138,8 +152,8 @@ const Settings: React.FC<SettingsProps> = ({ isOpen, onClose }) => {
             />
           </label>
           <div className="settings-tip">
-            Utamakan menghitung dengan jari tangan sebagaimana dicontohkan Rasulullah ﷺ. Counter
-            tersedia bila memang dibutuhkan.
+            Utamakan menghitung dengan jari tangan sebagaimana dicontohkan Rasulullah{' '}
+            <span className="salawat" lang="ar">ﷺ</span>. Counter tersedia bila memang dibutuhkan.
           </div>
         </div>
 
@@ -184,7 +198,9 @@ const Settings: React.FC<SettingsProps> = ({ isOpen, onClose }) => {
           <label className="setting-row">
             <span>Tampilkan terjemahan</span>
             <input
+              className="setting-switch"
               type="checkbox"
+              role="switch"
               checked={settings.showTranslation}
               onChange={(event) => updateSettings({ showTranslation: event.target.checked })}
             />
@@ -192,7 +208,9 @@ const Settings: React.FC<SettingsProps> = ({ isOpen, onClose }) => {
           <label className="setting-row">
             <span>Tampilkan latin</span>
             <input
+              className="setting-switch"
               type="checkbox"
+              role="switch"
               checked={settings.showLatin}
               onChange={(event) => updateSettings({ showLatin: event.target.checked })}
             />
@@ -200,7 +218,9 @@ const Settings: React.FC<SettingsProps> = ({ isOpen, onClose }) => {
           <label className="setting-row">
             <span>Tampilkan keterangan</span>
             <input
+              className="setting-switch"
               type="checkbox"
+              role="switch"
               checked={settings.showDescription}
               onChange={(event) => updateSettings({ showDescription: event.target.checked })}
             />
@@ -208,7 +228,7 @@ const Settings: React.FC<SettingsProps> = ({ isOpen, onClose }) => {
         </div>
 
         <div className="settings-section">
-          <h3>Waktu & layar</h3>
+          <h3>Waktu &amp; layar</h3>
           <div className="setting-stack">
             <span className="setting-choice">
               <span>Dzikr pagi atau petang</span>
@@ -240,14 +260,16 @@ const Settings: React.FC<SettingsProps> = ({ isOpen, onClose }) => {
               <small>Layar penuh, hanya kartu dzikr yang tampil</small>
             </span>
             <input
+              className="setting-switch"
               type="checkbox"
+              role="switch"
               checked={isFocusMode}
               onChange={(event) => handleFocusModeChange(event.target.checked)}
             />
           </label>
         </div>
 
-        <button className="settings-close" type="button" onClick={onClose}>Simpan & tutup</button>
+        <button className="settings-close" type="button" onClick={onClose}>Simpan &amp; tutup</button>
       </section>
     </div>
   );

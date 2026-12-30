@@ -9,6 +9,7 @@ import { useFocusMode } from '@/lib/useFocusMode';
 import { prayerLabel } from '@/lib/prayerTimes';
 import { formatClock, usePrayerTimes } from '@/lib/usePrayerTimes';
 import Settings from './Settings';
+import ConfirmDialog from './ConfirmDialog';
 import Icon from './Icon';
 
 /**
@@ -19,6 +20,7 @@ import Icon from './Icon';
 const FocusMenu: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
   const resetAllProgress = useDzikrStore((state) => state.resetAllProgress);
   const updateSettings = useDzikrStore((state) => state.updateSettings);
   const activePeriod = useActivePeriod();
@@ -37,10 +39,7 @@ const FocusMenu: React.FC = () => {
 
   const handleRestart = () => {
     setIsOpen(false);
-    // Only the period on screen is cleared; the other half of the day stands.
-    if (window.confirm(`Mulai ulang ${periodLabel[activePeriod].toLowerCase()} dari awal?`)) {
-      resetAllProgress();
-    }
+    setIsResetConfirmOpen(true);
   };
 
   const handleMenu = () => {
@@ -105,6 +104,18 @@ const FocusMenu: React.FC = () => {
       </div>
 
       <Settings isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
+
+      <ConfirmDialog
+        isOpen={isResetConfirmOpen}
+        title="Mulai ulang progres?"
+        message={`Semua progres ${periodLabel[activePeriod].toLowerCase()} akan dikembalikan ke awal.`}
+        confirmLabel="Mulai ulang"
+        onConfirm={() => {
+          resetAllProgress();
+          setIsResetConfirmOpen(false);
+        }}
+        onCancel={() => setIsResetConfirmOpen(false)}
+      />
     </>
   );
 };

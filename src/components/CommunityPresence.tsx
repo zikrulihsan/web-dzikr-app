@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { totalCompleted, useDzikrStore } from '@/store/dzikrStore';
-import { useResolvedTheme } from '@/lib/useResolvedTheme';
+import { useActivePeriod } from '@/lib/useDzikrPeriod';
 import { usePresence } from '@/lib/usePresence';
 import Icon from './Icon';
 
@@ -18,194 +18,84 @@ const AVATARS = [
 
 const formatId = (n: number) => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
-const pulse = (delay: number): React.CSSProperties => ({
-  position: 'absolute',
-  width: 128,
-  height: 128,
-  borderRadius: '50%',
-  border: '1.5px solid rgb(var(--primary-color))',
-  animation: `presence-pulse 3s ease-out ${delay}s infinite`,
-});
-
 const CommunityPresence: React.FC = () => {
   const progress = useDzikrStore((state) => state.progress);
-  const dark = useResolvedTheme() === 'dark';
+  const activePeriod = useActivePeriod();
   const myTotal = totalCompleted(progress);
   // Real shared presence via Supabase Realtime.
   const { count: live, people } = usePresence('', myTotal);
 
-  const text = dark ? 'white' : '#333';
-  const sub = dark ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.55)';
-  const rowBg = dark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)';
-  const hairline = dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
-  const accent = 'rgb(var(--primary-color))';
-  const accentSoft = 'rgba(var(--primary-color), 0.14)';
-
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', color: text }}>
-      {/* Header */}
-      <header
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '1rem',
-        }}
-      >
-        <Link
-          href="/"
-          aria-label="Kembali"
-          style={{ color: sub, display: 'flex', alignItems: 'center', padding: '0.5rem' }}
-        >
-          <Icon icon="fa-solid fa-chevron-left" size={18} />
-        </Link>
-        <h1 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 600 }}>Bersama Berdzikr</h1>
-        <Link
-          href="/leaderboard"
-          aria-label="Peringkat"
-          style={{ color: sub, display: 'flex', alignItems: 'center', padding: '0.5rem' }}
-        >
-          <Icon icon="fa-solid fa-trophy" size={18} />
-        </Link>
-      </header>
+    <div className="subpage-shell">
+      <div className={`reading-glow is-${activePeriod}`} aria-hidden="true" />
 
-      {/* Hero — live presence count */}
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          padding: '1.5rem 1rem 1.25rem',
-        }}
-      >
-        <div
-          style={{
-            position: 'relative',
-            width: 128,
-            height: 128,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <span style={pulse(0)} />
-          <span style={pulse(1.5)} />
-          <div
-            style={{
-              width: 118,
-              height: 118,
-              borderRadius: '50%',
-              background: `radial-gradient(circle at 50% 38%, ${accentSoft}, rgba(255,255,255,0.02))`,
-              border: dark ? '1px solid rgba(255,255,255,0.07)' : '1px solid rgba(0,0,0,0.06)',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <div style={{ fontSize: '2rem', fontWeight: 700, lineHeight: 1 }}>{formatId(live)}</div>
-            <div
-              style={{
-                fontSize: 11,
-                fontWeight: 600,
-                letterSpacing: '0.04em',
-                color: accent,
-                marginTop: 4,
-              }}
-            >
-              SEKARANG
+      <div className="subpage-inner">
+        <header className="subpage-header">
+          <Link href="/" className="icon-button" aria-label="Kembali">
+            <Icon icon="fa-solid fa-chevron-left" size={14} />
+          </Link>
+          <h1 className="subpage-title">Bersama Berdzikr</h1>
+          <Link href="/leaderboard" className="icon-button" aria-label="Peringkat">
+            <Icon icon="fa-solid fa-trophy" size={14} />
+          </Link>
+        </header>
+
+        <div className="community-hero">
+          <div className="community-orb" aria-hidden="true">
+            <span className="community-pulse" />
+            <span className="community-pulse is-late" />
+            <div className="community-orb-core">
+              <div className="community-orb-count">{formatId(live)}</div>
+              <div className="community-orb-label">SEKARANG</div>
             </div>
           </div>
-        </div>
-        <div style={{ fontSize: '1rem', fontWeight: 600, marginTop: '1.1rem' }}>
-          sedang berdzikr sekarang
-        </div>
-        <div style={{ fontSize: '0.85rem', color: sub, marginTop: 4 }}>
-          Kamu tidak sendiri — banyak yang bersamamu.
-        </div>
-      </div>
 
-      {/* Divider label */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '0 1.25rem 0.25rem' }}>
-        <span
-          style={{
-            fontSize: 11,
-            letterSpacing: '0.14em',
-            textTransform: 'uppercase',
-            color: sub,
-            fontWeight: 600,
-          }}
-        >
-          Beberapa di antara mereka
-        </span>
-        <span style={{ flex: 1, height: 1, background: hairline }} />
-      </div>
+          <h2 className="community-hero-heading">
+            {live > 0 ? 'sedang berdzikr sekarang' : 'Belum ada yang aktif sekarang'}
+          </h2>
+          <p className="community-hero-sub">
+            {live > 0
+              ? 'Kamu tidak sendiri — banyak yang sedang mengingat Allah bersamamu.'
+              : 'Mulai dzikirmu hari ini dan jadilah yang pertama menghidupkan suasana.'}
+          </p>
+        </div>
 
-      {/* Anonymous feed */}
-      <div
-        style={{
-          flex: 1,
-          overflowY: 'auto',
-          padding: '0.75rem 1rem 1.5rem',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 6,
-        }}
-      >
-        {people.length === 0 && (
-          <div style={{ textAlign: 'center', fontSize: '0.85rem', color: sub, padding: '1.5rem 0' }}>
-            Menunggu yang lain bergabung…
-          </div>
-        )}
-        {people.map((p, i) => (
-          <div
-            key={p.key}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 13,
-              padding: '0.7rem 0.75rem',
-              borderRadius: 18,
-              background: rowBg,
-            }}
-          >
-            <div
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: '50%',
-                flex: 'none',
-                background: AVATARS[i % AVATARS.length],
-                boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.06)',
-              }}
-            />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                <span style={{ fontSize: '0.9rem', fontWeight: 600 }}>Hamba Allah</span>
-                <span style={{ fontSize: '0.72rem', color: sub, flex: 'none' }}>sekarang</span>
+        <div className="subpage-divider">
+          <span>Beberapa di antara mereka</span>
+          <span className="subpage-divider-line" aria-hidden="true" />
+        </div>
+
+        <div className="subpage-list">
+          {people.length === 0 ? (
+            <div className="subpage-empty">
+              Menunggu sahabat dzikir lain bergabung…
+            </div>
+          ) : (
+            people.map((p, i) => (
+              <div key={p.key} className="community-row">
+                <div
+                  className="community-avatar"
+                  style={{ background: AVATARS[i % AVATARS.length] }}
+                  aria-hidden="true"
+                />
+                <div className="community-row-body">
+                  <div className="community-row-top">
+                    <span className="community-row-name">Hamba Allah</span>
+                    <span className="community-row-time">sekarang</span>
+                  </div>
+                  <div className="community-row-meta">
+                    <span>membaca</span>
+                    <span className="community-tag">{p.tag || 'Berdzikr'}</span>
+                  </div>
+                </div>
+                <div className="community-row-total">
+                  <strong>{p.total}</strong>
+                  <span>dibaca</span>
+                </div>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
-                <span style={{ fontSize: '0.78rem', color: sub }}>membaca</span>
-                <span
-                  style={{
-                    fontSize: '0.75rem',
-                    padding: '2px 9px',
-                    borderRadius: 999,
-                    background: accentSoft,
-                    color: accent,
-                    fontWeight: 500,
-                  }}
-                >
-                  {p.tag || 'Berdzikr'}
-                </span>
-              </div>
-            </div>
-            <div style={{ flex: 'none', textAlign: 'right', minWidth: 44 }}>
-              <div style={{ fontSize: '1rem', fontWeight: 700, color: accent, lineHeight: 1 }}>{p.total}</div>
-              <div style={{ fontSize: '0.65rem', color: sub, marginTop: 2 }}>dibaca</div>
-            </div>
-          </div>
-        ))}
+            ))
+          )}
+        </div>
       </div>
     </div>
   );

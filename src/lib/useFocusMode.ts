@@ -12,6 +12,11 @@ type FullscreenElement = HTMLElement & {
   webkitRequestFullscreen?: () => Promise<void> | void;
 };
 
+// Shared across all hook instances so multiple consumers stay in sync and an
+// immediate browser/webview fullscreen bounce-out doesn't cancel CSS focus mode.
+let hadNativeFullscreen = false;
+let lastFullscreenRequestAt = 0;
+
 const getFullscreenElement = () => {
   const doc = document as FullscreenDocument;
   return doc.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
@@ -24,6 +29,7 @@ const requestFullscreen = () => {
   const element = document.documentElement as FullscreenElement;
   const request = element.requestFullscreen ?? element.webkitRequestFullscreen;
   if (!request) return;
+  lastFullscreenRequestAt = Date.now();
   try {
     void Promise.resolve(request.call(element)).catch(() => undefined);
   } catch {
@@ -48,13 +54,20 @@ export const useFocusMode = () => {
   const updateSettings = useDzikrStore((state) => state.updateSettings);
   const [isMounted, setIsMounted] = useState(false);
 
-  useEffect(() => setIsMounted(true), []);
+  useEffect(() => {
+    setIsMounted(true);
+    hadNativeFullscreen = Boolean(getFullscreenElement());
+  }, []);
 
   const setFocusMode = useCallback(
     (value: boolean) => {
       updateSettings({ focusMode: value });
-      if (value) requestFullscreen();
-      else exitFullscreen();
+      if (value) {
+        requestFullscreen();
+      } else {
+        hadNativeFullscreen = false;
+        exitFullscreen();
+      }
     },
     [updateSettings],
   );
@@ -63,10 +76,19 @@ export const useFocusMode = () => {
   const exitFocusMode = useCallback(() => setFocusMode(false), [setFocusMode]);
   const toggleFocusMode = useCallback(() => setFocusMode(!focusMode), [focusMode, setFocusMode]);
 
-  // Leaving native fullscreen (Esc, browser gesture) should leave focus mode too.
+  // Only exit CSS focus mode when the browser stayed in native fullscreen and
+  // the user deliberately left it (Esc, system gesture). Ignore an immediate
+  // bounce-out right after requestFullscreen() in embedded/emulated viewports.
   useEffect(() => {
     const handleFullscreenChange = () => {
-      if (!getFullscreenElement()) updateSettings({ focusMode: false });
+      if (getFullscreenElement()) {
+        hadNativeFullscreen = true;
+      } else if (hadNativeFullscreen) {
+        hadNativeFullscreen = false;
+        if (Date.now() - lastFullscreenRequestAt > 600) {
+          updateSettings({ focusMode: false });
+        }
+      }
     };
     document.addEventListener('fullscreenchange', handleFullscreenChange);
     document.addEventListener('webkitfullscreenchange', handleFullscreenChange);

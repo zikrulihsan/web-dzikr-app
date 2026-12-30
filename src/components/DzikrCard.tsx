@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useDzikrStore } from '@/store/dzikrStore';
 import type { DzikrItem } from '@/data/dzikrData';
 import Icon from './Icon';
@@ -11,9 +11,65 @@ interface DzikrCardProps {
   onTap?: (side: 'left' | 'right') => void;
 }
 
+const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+
+const toArabicNumerals = (num: number): string =>
+  String(num)
+    .split('')
+    .map((digit) => ARABIC_DIGITS[Number(digit)] ?? digit)
+    .join('');
+
+/**
+ * Replaces U+06DD (۝), which renders as a missing-glyph tofu box in webfont
+ * subsets, with a crisp circular mushaf-style ayah numeral badge.
+ */
+const renderArabicText = (text: string): React.ReactNode => {
+  if (!text.includes('۝')) return text;
+
+  const segments = text.split('۝');
+  return segments.map((segment, index) => (
+    <React.Fragment key={index}>
+      {segment}
+      {index < segments.length - 1 && (
+        <span className="ayah-badge" aria-hidden="true">
+          {toArabicNumerals(index + 1)}
+        </span>
+      )}
+    </React.Fragment>
+  ));
+};
+
+const renderDescriptionParagraphs = (description: string) =>
+  description
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line, index) => {
+      const match = line.match(/^(Faedah|Hikmah):\s*(.+)$/);
+      return (
+        <span className="description-paragraph" key={index}>
+          {match ? (
+            <>
+              <strong>{match[1]}:</strong> {match[2]}
+            </>
+          ) : (
+            line
+          )}
+        </span>
+      );
+    });
+
 const DzikrCard: React.FC<DzikrCardProps> = ({ dzikr, onTap }) => {
   const [expanded, setExpanded] = useState(false);
+  const [tapSide, setTapSide] = useState<'left' | 'right' | null>(null);
+  const tapTimerRef = useRef<number | null>(null);
   const { getProgress, getCompletionPercentage, settings } = useDzikrStore();
+
+  useEffect(() => {
+    return () => {
+      if (tapTimerRef.current !== null) window.clearTimeout(tapTimerRef.current);
+    };
+  }, []);
 
   const progress = getProgress(dzikr.id);
   const percentage = getCompletionPercentage(dzikr.id);
@@ -47,12 +103,16 @@ const DzikrCard: React.FC<DzikrCardProps> = ({ dzikr, onTap }) => {
     const target = event.target as HTMLElement;
     if (!onTap || target.closest('button, a, input, label') || window.getSelection()?.toString()) return;
     const rect = event.currentTarget.getBoundingClientRect();
-    onTap(event.clientX < rect.left + rect.width / 2 ? 'left' : 'right');
+    const side: 'left' | 'right' = event.clientX < rect.left + rect.width / 2 ? 'left' : 'right';
+    setTapSide(side);
+    if (tapTimerRef.current !== null) window.clearTimeout(tapTimerRef.current);
+    tapTimerRef.current = window.setTimeout(() => setTapSide(null), 260);
+    onTap(side);
   };
 
   return (
     <article
-      className={`dzikr-card font-arabic-${arabicFontSize} font-latin-${latinFontSize} font-translation-${translationFontSize} ${onTap ? 'is-tappable' : ''}`}
+      className={`dzikr-card font-arabic-${arabicFontSize} font-latin-${latinFontSize} font-translation-${translationFontSize} ${onTap ? 'is-tappable' : ''} ${tapSide ? `is-tap-${tapSide}` : ''}`}
       onClick={handleCardTap}
     >
       <div className="card-head">
@@ -92,10 +152,12 @@ const DzikrCard: React.FC<DzikrCardProps> = ({ dzikr, onTap }) => {
           dir="rtl"
           lang="ar"
         >
-          {dzikr.arabic}
+          {renderArabicText(dzikr.arabic)}
         </div>
 
-        {settings.showLatin && <div className="dzikr-latin">{dzikr.latin}</div>}
+        {settings.showLatin && dzikr.latin && (
+          <div className="dzikr-latin">{dzikr.latin}</div>
+        )}
 
         {settings.showTranslation && (
           <p className="dzikr-translation">{dzikr.translation}</p>
@@ -117,7 +179,7 @@ const DzikrCard: React.FC<DzikrCardProps> = ({ dzikr, onTap }) => {
           </span>
           {expanded && (
             <span className="description-body">
-              {dzikr.description && <span>{dzikr.description}</span>}
+              {dzikr.description && renderDescriptionParagraphs(dzikr.description)}
               {dzikr.source && <span className="description-source">Sumber: {dzikr.source}</span>}
             </span>
           )}

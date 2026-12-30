@@ -50,9 +50,10 @@ const Onboarding: React.FC = () => {
       title: isOneTap ? 'Tombol centang: hitung dengan jari' : 'Tombol hitung',
       body: isOneTap ? (
         <>
-          Utamakan hitung dengan jari untuk menghidupkan Sunnah Rasulullah ﷺ. Setelah selesai
-          membaca, sekali tap centang ini (atau sisi kanan kartu) berarti selesai. Kalau salah
-          tandai, tombol − dan ↺ muncul di sebelahnya. Butuh counter? Atur di <em>Pengaturan</em>.
+          Utamakan hitung dengan jari untuk menghidupkan Sunnah Rasulullah{' '}
+          <span className="salawat" lang="ar">ﷺ</span>. Setelah selesai membaca, sekali tap centang
+          ini (atau sisi kanan kartu) berarti selesai. Kalau salah tandai, tombol − dan ↺ muncul di
+          sebelahnya. Butuh counter? Atur di <em>Pengaturan</em>.
         </>
       ) : (
         <>

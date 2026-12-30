@@ -67,7 +67,7 @@ const StartScreen: React.FC<StartScreenProps> = ({ onStart }) => {
           <figcaption>QS. Ar-Ra&apos;d: 28</figcaption>
         </figure>
 
-        <p className="start-mode">Sesuaikan tampilan di pengaturan ⋯ kanan atas.</p>
+        <p className="start-mode">Tampilan &amp; cara hitung bisa diatur lewat menu kanan atas.</p>
       </div>
 
       <div className="start-prayer" aria-live="polite">

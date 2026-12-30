@@ -6,10 +6,12 @@ import { useFocusMode } from '@/lib/useFocusMode';
 import { useActivePeriod } from '@/lib/useDzikrPeriod';
 import { periodLabel } from '@/lib/dzikrPeriod';
 import Settings from './Settings';
+import ConfirmDialog from './ConfirmDialog';
 import Icon from './Icon';
 
 const Header: React.FC = () => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
   const { resetAllProgress } = useDzikrStore();
   const { enterFocusMode } = useFocusMode();
   const activePeriod = useActivePeriod();
@@ -18,35 +20,33 @@ const Header: React.FC = () => {
     setIsSettingsOpen(true);
   };
 
-  const handleResetAll = () => {
-    // Only the period on screen is cleared; the other half of the day stands.
-    if (window.confirm(`Atur ulang semua progres ${periodLabel[activePeriod].toLowerCase()}?`)) {
-      resetAllProgress();
-    }
-  };
-
   return (
     <>
       <header className="app-header">
-        <button
-          className="icon-button"
-          onClick={handleResetAll}
-          aria-label={`Atur ulang progres ${periodLabel[activePeriod].toLowerCase()}`}
-        >
-          <Icon icon="fa-solid fa-rotate-left" size={14} />
-        </button>
+        <div className="header-left">
+          <button
+            className="icon-button"
+            type="button"
+            onClick={() => setIsResetConfirmOpen(true)}
+            aria-label={`Atur ulang progres ${periodLabel[activePeriod].toLowerCase()}`}
+            title="Mulai ulang progres"
+          >
+            <Icon icon="fa-solid fa-rotate-left" size={14} />
+          </button>
+        </div>
 
         <div className="app-brand" aria-label="Tap Tap Dzikr">
           <span className="app-brand-mark">d.</span>
           <span className="app-brand-copy">
             <strong>Tap Tap Dzikr</strong>
-            <span>{periodLabel[activePeriod]} · alihkan tap tap medsos ke dzikr</span>
+            <span>{periodLabel[activePeriod]}</span>
           </span>
         </div>
 
         <div className="header-actions">
           <button
             className="icon-button"
+            type="button"
             onClick={enterFocusMode}
             aria-label="Mode fokus layar penuh"
             title="Mode fokus — hanya kartu dzikr"
@@ -56,9 +56,11 @@ const Header: React.FC = () => {
 
           <button
             className="icon-button"
+            type="button"
             id="settings-button"
             onClick={handleSettingsClick}
             aria-label="Buka pengaturan"
+            title="Pengaturan"
           >
             <Icon icon="fa-solid fa-sliders" size={15} />
           </button>
@@ -66,6 +68,18 @@ const Header: React.FC = () => {
       </header>
 
       <Settings isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
+
+      <ConfirmDialog
+        isOpen={isResetConfirmOpen}
+        title="Mulai ulang progres?"
+        message={`Semua progres ${periodLabel[activePeriod].toLowerCase()} akan dikembalikan ke awal.`}
+        confirmLabel="Mulai ulang"
+        onConfirm={() => {
+          resetAllProgress();
+          setIsResetConfirmOpen(false);
+        }}
+        onCancel={() => setIsResetConfirmOpen(false)}
+      />
     </>
   );
 };
