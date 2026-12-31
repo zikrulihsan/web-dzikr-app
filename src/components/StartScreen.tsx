@@ -6,11 +6,14 @@ import { periodLabel } from '@/lib/dzikrPeriod';
 import { prayerLabel } from '@/lib/prayerTimes';
 import { formatClock, formatCountdown, usePrayerTimes } from '@/lib/usePrayerTimes';
 import SkyBackdrop from './SkyBackdrop';
+import Icon from './Icon';
 import type { SkyState } from '@/lib/sky';
 
 interface StartScreenProps {
   sky: SkyState | null;
+  isLeaving?: boolean;
   onStart: () => void;
+  onCustomize: () => void;
 }
 
 /**
@@ -18,7 +21,12 @@ interface StartScreenProps {
  * Any tap (or Enter/Space) starts, and doubles as the user gesture that the
  * browser needs before it allows fullscreen.
  */
-const StartScreen: React.FC<StartScreenProps> = ({ sky, onStart }) => {
+const StartScreen: React.FC<StartScreenProps> = ({
+  sky,
+  isLeaving = false,
+  onStart,
+  onCustomize,
+}) => {
   const period = useActivePeriod();
   const { next, previous, now, location } = usePrayerTimes();
   // The static HTML can only guess the period (it always says pagi), so the
@@ -29,6 +37,8 @@ const StartScreen: React.FC<StartScreenProps> = ({ sky, onStart }) => {
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Enter' || event.key === ' ') {
+        const target = event.target as HTMLElement | null;
+        if (target?.closest('button')) return;
         event.preventDefault();
         onStart();
       }
@@ -39,7 +49,7 @@ const StartScreen: React.FC<StartScreenProps> = ({ sky, onStart }) => {
 
   return (
     <div
-      className={`start-screen is-${period}`}
+      className={`start-screen is-${period}${isLeaving ? ' is-leaving' : ''}`}
       data-ink={sky?.ink ?? 'dark'}
       role="button"
       tabIndex={0}
@@ -71,7 +81,17 @@ const StartScreen: React.FC<StartScreenProps> = ({ sky, onStart }) => {
           <figcaption>QS. Ar-Ra&apos;d: 28</figcaption>
         </figure>
 
-        <p className="start-mode">Atur tampilan &amp; cara hitung kapan saja di Pengaturan.</p>
+        <button
+          type="button"
+          className="start-customize"
+          onClick={(event) => {
+            event.stopPropagation();
+            onCustomize();
+          }}
+        >
+          <Icon icon="fa-solid fa-sliders" size={12} />
+          <span>Sesuaikan tampilan</span>
+        </button>
       </div>
 
       <div className="start-prayer" aria-live="polite">
