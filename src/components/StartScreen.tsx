@@ -5,9 +5,11 @@ import { useActivePeriod } from '@/lib/useDzikrPeriod';
 import { periodLabel } from '@/lib/dzikrPeriod';
 import { prayerLabel } from '@/lib/prayerTimes';
 import { formatClock, formatCountdown, usePrayerTimes } from '@/lib/usePrayerTimes';
-import SkyBackdrop, { useSky } from './SkyBackdrop';
+import SkyBackdrop from './SkyBackdrop';
+import type { SkyState } from '@/lib/sky';
 
 interface StartScreenProps {
+  sky: SkyState | null;
   onStart: () => void;
 }
 
@@ -16,10 +18,9 @@ interface StartScreenProps {
  * Any tap (or Enter/Space) starts, and doubles as the user gesture that the
  * browser needs before it allows fullscreen.
  */
-const StartScreen: React.FC<StartScreenProps> = ({ onStart }) => {
+const StartScreen: React.FC<StartScreenProps> = ({ sky, onStart }) => {
   const period = useActivePeriod();
   const { next, previous, now, location } = usePrayerTimes();
-  const sky = useSky();
   // The static HTML can only guess the period (it always says pagi), so the
   // title stays hidden until the clock has been read on the device.
   const [isReady, setIsReady] = useState(false);
@@ -70,7 +71,7 @@ const StartScreen: React.FC<StartScreenProps> = ({ onStart }) => {
           <figcaption>QS. Ar-Ra&apos;d: 28</figcaption>
         </figure>
 
-        <p className="start-mode">Tampilan &amp; cara hitung bisa diatur lewat menu kanan atas.</p>
+        <p className="start-mode">Atur tampilan &amp; cara hitung kapan saja di Pengaturan.</p>
       </div>
 
       <div className="start-prayer" aria-live="polite">

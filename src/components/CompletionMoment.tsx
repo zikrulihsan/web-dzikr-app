@@ -9,7 +9,10 @@ import SkyBackdrop from './SkyBackdrop';
 interface CompletionMomentProps {
   period: DzikrPeriod;
   sky: SkyState | null;
+  dzikrCount: number;
+  totalReps: number;
   onClose: () => void;
+  onRestart: () => void;
 }
 
 // An eight-pointed star (two squares turned 45° apart), the base of the
@@ -51,24 +54,37 @@ const Rosette: React.FC = () => (
 
 /**
  * Shown once when the last dzikr of the round is finished: the light spreads
- * out from the centre, a geometric rosette draws itself in, then thanks and
- * the closing prayer (kaffaratul majlis). A tap anywhere closes it.
+ * out from the centre, a geometric rosette draws itself in, then thanks,
+ * session stats, and the closing prayer (kaffaratul majlis).
  */
-const CompletionMoment: React.FC<CompletionMomentProps> = ({ period, sky, onClose }) => {
-  // A quick extra tap right after the last count shouldn't dismiss it unseen.
+const CompletionMoment: React.FC<CompletionMomentProps> = ({
+  period,
+  sky,
+  dzikrCount,
+  totalReps,
+  onClose,
+  onRestart,
+}) => {
+  // Brief guard so an accidental double-tap on the last dzikr doesn't dismiss immediately.
   const openedAt = useRef(Date.now());
-  const close = useCallback(() => {
-    if (Date.now() - openedAt.current > 1500) onClose();
+  const closeFromBackdrop = useCallback(() => {
+    if (Date.now() - openedAt.current > 800) onClose();
   }, [onClose]);
 
   useEffect(() => {
-    if ('vibrate' in navigator) navigator.vibrate([18, 80, 18, 80, 40]);
+    if ('vibrate' in navigator) navigator.vibrate([18, 70, 18, 70, 36]);
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' || event.key === 'Enter') close();
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        onClose();
+      } else if (event.key === 'Enter') {
+        closeFromBackdrop();
+      }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [close]);
+    // Capture phase prevents Escape from leaking through to useFocusMode underneath.
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [onClose, closeFromBackdrop]);
 
   return (
     <div
@@ -77,12 +93,12 @@ const CompletionMoment: React.FC<CompletionMomentProps> = ({ period, sky, onClos
       role="dialog"
       aria-modal="true"
       aria-label={`${periodLabel[period]} selesai`}
-      onClick={close}
+      onClick={closeFromBackdrop}
     >
       <SkyBackdrop sky={sky} />
       <div className="completion-bloom" aria-hidden="true" />
 
-      <div className="completion-content">
+      <div className="completion-content" onClick={(event) => event.stopPropagation()}>
         <div className="completion-emblem">
           <Rosette />
           <span className="completion-check" aria-hidden="true">
@@ -94,7 +110,9 @@ const CompletionMoment: React.FC<CompletionMomentProps> = ({ period, sky, onClos
 
         <span className="completion-arabic arabic" lang="ar" dir="rtl">الْحَمْدُ لِلّٰهِ</span>
         <h2 className="completion-title">{periodLabel[period]} selesai</h2>
-        <p className="completion-sub">Semoga Allah menerima dzikirmu hari ini.</p>
+        <p className="completion-sub">
+          {dzikrCount} dzikir · {totalReps} bacaan — semoga Allah menerima amalmu hari ini.
+        </p>
 
         <figure className="completion-doa">
           <figcaption>Doa penutup majelis</figcaption>
@@ -108,7 +126,14 @@ const CompletionMoment: React.FC<CompletionMomentProps> = ({ period, sky, onClos
           <small>HR. Abu Dawud dan Tirmidzi</small>
         </figure>
 
-        <span className="completion-close">Ketuk di mana saja untuk menutup</span>
+        <div className="completion-actions">
+          <button type="button" className="completion-btn-secondary" onClick={onRestart}>
+            Mulai ulang
+          </button>
+          <button type="button" className="completion-btn-primary" onClick={onClose}>
+            Tutup
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -9,19 +9,24 @@ import { getDzikrList, type DzikrPeriod } from '@/data/dzikrData';
 import { useDzikrStore } from '@/store/dzikrStore';
 import { useScoreSync } from '@/lib/useScoreSync';
 import { usePeriodWatcher } from '@/lib/useDzikrPeriod';
+import { periodLabel } from '@/lib/dzikrPeriod';
+import type { SkyState } from '@/lib/sky';
 import DzikrCard from './DzikrCard';
-import SkyBackdrop, { useSky } from './SkyBackdrop';
 import CompletionMoment from './CompletionMoment';
+import ConfirmDialog from './ConfirmDialog';
 import { clickPoint, useTapRipples } from './TapRipples';
-import { TONES, useToneDrag } from '@/lib/useToneDrag';
 import { trackEvent } from '@/lib/analytics';
 import Icon from './Icon';
+
+interface DzikrSliderProps {
+  sky: SkyState | null;
+}
 
 // A tap on the right of the card counts (and, once the dzikr is done, slides
 // on to the next card, the same as a swipe); a tap on the left slides back to
 // the previous one.
 
-const DzikrSlider: React.FC = () => {
+const DzikrSlider: React.FC<DzikrSliderProps> = ({ sky }) => {
   const {
     currentIndex,
     setCurrentIndex,
@@ -30,19 +35,18 @@ const DzikrSlider: React.FC = () => {
     incrementCount,
     decrementCount,
     resetCount,
+    resetAllProgress,
     settings,
   } = useDzikrStore();
   const [isClient, setIsClient] = useState(false);
   const [swiperInstance, setSwiperInstance] = useState<SwiperType | null>(null);
   const contentContainerRef = useRef<HTMLDivElement>(null);
-  const shellRef = useRef<HTMLDivElement>(null);
   const previousPeriodRef = useRef<DzikrPeriod | null>(null);
   const previousCompletionRef = useRef<{ period: DzikrPeriod; completed: number } | null>(null);
   const [showCompletion, setShowCompletion] = useState(false);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
   const closeCompletion = useCallback(() => setShowCompletion(false), []);
-  const sky = useSky();
   const { addRipple, layer: rippleLayer } = useTapRipples();
-  const toneShown = useToneDrag(shellRef);
 
   useScoreSync();
   const activePeriod = usePeriodWatcher();
@@ -57,7 +61,7 @@ const DzikrSlider: React.FC = () => {
   useEffect(() => {
     setIsClient(true);
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (showCompletion) return;
+      if (showCompletion || showResetConfirm) return;
       if (event.key === 'ArrowRight' && activeIndex < dzikrList.length - 1) {
         setCurrentIndex(activeIndex + 1);
       } else if (event.key === 'ArrowLeft' && activeIndex > 0) {
@@ -66,7 +70,7 @@ const DzikrSlider: React.FC = () => {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeIndex, dzikrList.length, setCurrentIndex, showCompletion]);
+  }, [activeIndex, dzikrList.length, setCurrentIndex, showCompletion, showResetConfirm]);
 
   // Crossing into the other part of the day starts a fresh reading session.
   useEffect(() => {
@@ -87,6 +91,7 @@ const DzikrSlider: React.FC = () => {
 
   const currentDzikr = dzikrList[activeIndex];
   const completedCount = dzikrList.filter((dzikr) => getCompletionPercentage(dzikr.id) === 100).length;
+  const totalRepsRead = dzikrList.reduce((sum, dzikr) => sum + getProgress(dzikr.id), 0);
   const allCompleted = completedCount === dzikrList.length;
   const isLastCard = activeIndex === dzikrList.length - 1;
   const firstUnfinishedIndex = dzikrList.findIndex(
@@ -94,6 +99,11 @@ const DzikrSlider: React.FC = () => {
   );
   const currentProgress = getProgress(currentDzikr.id);
   const isCompleted = currentProgress >= currentDzikr.count;
+
+  // Keep SSR and initial client hydration in sync before localStorage hydrates.
+  const displayIndex = isClient ? activeIndex : 0;
+  const displayCompletedCount = isClient ? completedCount : 0;
+  const displayAllCompleted = isClient && allCompleted;
 
   // The closing moment plays when the round is finished here and now, not
   // when the app opens on a round that was already done.
@@ -126,9 +136,14 @@ const DzikrSlider: React.FC = () => {
   };
 
   const handleCardTap = (side: 'left' | 'right', point: [number, number]) => {
+    if (side === 'left') {
+      if (activeIndex === 0) return;
+      addRipple(...point);
+      movePrevious();
+      return;
+    }
     addRipple(...point);
-    if (side === 'left') movePrevious();
-    else handleIncrement();
+    handleIncrement();
   };
 
   const handleIncrement = () => {
@@ -184,25 +199,22 @@ const DzikrSlider: React.FC = () => {
       : 'Tambah hitungan';
 
   return (
-    <div className="slider-shell" ref={shellRef}>
-      {/* Each dzikr gets its own arrangement of stars and moon. */}
-      <SkyBackdrop sky={sky} variant="ambient" seed={activeIndex + 1} />
-
+    <div className="slider-shell">
       <div
         className="top-progress"
         role="progressbar"
         aria-label="Progres dzikr"
         aria-valuemin={0}
         aria-valuemax={dzikrList.length}
-        aria-valuenow={completedCount}
+        aria-valuenow={displayCompletedCount}
       >
-        <span style={{ width: `${(completedCount / dzikrList.length) * 100}%` }} />
+        <span style={{ width: `${(displayCompletedCount / dzikrList.length) * 100}%` }} />
       </div>
 
       <div className="progress-rail" aria-label="Daftar progres dzikr">
         {dzikrList.map((dzikr, index) => {
-          const completed = getCompletionPercentage(dzikr.id) === 100;
-          const active = index === activeIndex;
+          const completed = isClient && getCompletionPercentage(dzikr.id) === 100;
+          const active = index === displayIndex;
           const classes = [
             'progress-segment',
             completed ? 'is-complete' : '',
@@ -226,20 +238,20 @@ const DzikrSlider: React.FC = () => {
       <nav className="slider-position" aria-label="Navigasi dzikr">
         <button
           type="button"
-          onClick={() => setCurrentIndex(Math.max(0, activeIndex - 1))}
-          disabled={activeIndex === 0}
+          onClick={() => setCurrentIndex(Math.max(0, displayIndex - 1))}
+          disabled={displayIndex === 0}
           aria-label="Dzikr sebelumnya"
         >
           ‹
         </button>
         <span>
-          {activeIndex + 1} / {dzikrList.length}
-          {allCompleted ? ' · Selesai' : ''}
+          {displayIndex + 1} / {dzikrList.length}
+          {displayAllCompleted ? ' · Selesai' : ''}
         </span>
         <button
           type="button"
-          onClick={() => setCurrentIndex(Math.min(dzikrList.length - 1, activeIndex + 1))}
-          disabled={activeIndex === dzikrList.length - 1}
+          onClick={() => setCurrentIndex(Math.min(dzikrList.length - 1, displayIndex + 1))}
+          disabled={displayIndex === dzikrList.length - 1}
           aria-label="Dzikr berikutnya"
         >
           ›
@@ -326,24 +338,31 @@ const DzikrSlider: React.FC = () => {
 
       {rippleLayer}
 
-      {toneShown !== null && (
-        <div className="tone-indicator" role="status" aria-live="polite">
-          <span className="tone-swatches" aria-hidden="true">
-            {TONES.map((tone, index) => (
-              <span
-                key={tone.id}
-                className={index === toneShown ? 'is-active' : ''}
-                style={{ background: tone.swatch }}
-              />
-            ))}
-          </span>
-          <span className="tone-label">{TONES[toneShown].label}</span>
-        </div>
+      {showCompletion && (
+        <CompletionMoment
+          period={activePeriod}
+          sky={sky}
+          dzikrCount={dzikrList.length}
+          totalReps={totalRepsRead}
+          onClose={closeCompletion}
+          onRestart={() => {
+            setShowCompletion(false);
+            setShowResetConfirm(true);
+          }}
+        />
       )}
 
-      {showCompletion && (
-        <CompletionMoment period={activePeriod} sky={sky} onClose={closeCompletion} />
-      )}
+      <ConfirmDialog
+        isOpen={showResetConfirm}
+        title="Mulai ulang progres?"
+        message={`Semua progres ${periodLabel[activePeriod].toLowerCase()} akan dikembalikan ke awal.`}
+        confirmLabel="Mulai ulang"
+        onConfirm={() => {
+          resetAllProgress();
+          setShowResetConfirm(false);
+        }}
+        onCancel={() => setShowResetConfirm(false)}
+      />
     </div>
   );
 };

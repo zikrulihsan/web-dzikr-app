@@ -53,8 +53,16 @@ function starField(seed: number, crescentBand: [number, number]): StarField {
     delay: random() * 6,
     twinkle: index % 3 === 0,
   }));
-  // Left or right third, never straight above the words in the middle.
-  const side = random() < 0.5 ? 6 + random() * 22 : 72 + random() * 20;
+  // In ambient reading mode, keep the crescent in the outer viewport margins so
+  // it frames the centered 620px column on desktop without overlapping card UI.
+  const side =
+    crescentBand[0] >= 9
+      ? random() < 0.5
+        ? 4 + random() * 10
+        : 84 + random() * 10
+      : random() < 0.5
+        ? 6 + random() * 20
+        : 74 + random() * 18;
   const crescent = {
     left: side,
     top: crescentBand[0] + random() * (crescentBand[1] - crescentBand[0]),

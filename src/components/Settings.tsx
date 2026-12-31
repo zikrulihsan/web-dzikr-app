@@ -204,7 +204,7 @@ const Settings: React.FC<SettingsProps> = ({ isOpen, onClose }) => {
           <div className="setting-stack">
             <span className="setting-choice">
               <span>Nuansa gelap</span>
-              <small>Atau geser naik-turun di layar bacaan: ke bawah makin gelap</small>
+              <small>Pilih nuansa latar saat mode gelap aktif</small>
             </span>
             <div className="segmented" role="radiogroup" aria-label="Nuansa gelap">
               {darkToneOptions.map((option) => (

@@ -145,11 +145,11 @@ export function getSky(now: Date, location: Coordinates): SkyState {
 
 /** The ink colours the start and closing screens use (see globals.css). */
 export const INK_COLORS = {
-  dark: { primary: hex('#173d32'), secondary: hex('#43564e'), tertiary: hex('#4d5c56') },
+  dark: { primary: hex('#173d32'), secondary: hex('#3b4e47'), tertiary: hex('#42524c') },
   light: { primary: hex('#f7f1e3'), secondary: hex('#f7f1e3'), tertiary: hex('#f7f1e3') },
 };
 /** Light ink is the same cream at falling opacity. */
-export const LIGHT_INK_ALPHA = { primary: 1, secondary: 0.9, tertiary: 0.78 };
+export const LIGHT_INK_ALPHA = { primary: 1, secondary: 0.92, tertiary: 0.84 };
 
 export const VEIL_COLORS: Record<SkyState['ink'], Rgb> = { light: hex('#0a0f24'), dark: hex('#f7f3ea') };
 
