@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import type { Swiper as SwiperType } from 'swiper';
 import 'swiper/css';
@@ -9,11 +9,12 @@ import { getDzikrList, type DzikrPeriod } from '@/data/dzikrData';
 import { useDzikrStore } from '@/store/dzikrStore';
 import { useScoreSync } from '@/lib/useScoreSync';
 import { usePeriodWatcher } from '@/lib/useDzikrPeriod';
-import { periodLabel } from '@/lib/dzikrPeriod';
-import { prayerLabel } from '@/lib/prayerTimes';
-import { formatClock, formatCountdown, usePrayerTimes } from '@/lib/usePrayerTimes';
 import DzikrCard from './DzikrCard';
-import ConfirmDialog from './ConfirmDialog';
+import SkyBackdrop, { useSky } from './SkyBackdrop';
+import CompletionMoment from './CompletionMoment';
+import { clickPoint, useTapRipples } from './TapRipples';
+import { TONES, useToneDrag } from '@/lib/useToneDrag';
+import { trackEvent } from '@/lib/analytics';
 import Icon from './Icon';
 
 // A tap on the right of the card counts (and, once the dzikr is done, slides
@@ -29,19 +30,22 @@ const DzikrSlider: React.FC = () => {
     incrementCount,
     decrementCount,
     resetCount,
-    resetAllProgress,
     settings,
   } = useDzikrStore();
   const [isClient, setIsClient] = useState(false);
   const [swiperInstance, setSwiperInstance] = useState<SwiperType | null>(null);
-  const [showCompleteModal, setShowCompleteModal] = useState(false);
-  const [showResetConfirm, setShowResetConfirm] = useState(false);
   const contentContainerRef = useRef<HTMLDivElement>(null);
+  const shellRef = useRef<HTMLDivElement>(null);
   const previousPeriodRef = useRef<DzikrPeriod | null>(null);
+  const previousCompletionRef = useRef<{ period: DzikrPeriod; completed: number } | null>(null);
+  const [showCompletion, setShowCompletion] = useState(false);
+  const closeCompletion = useCallback(() => setShowCompletion(false), []);
+  const sky = useSky();
+  const { addRipple, layer: rippleLayer } = useTapRipples();
+  const toneShown = useToneDrag(shellRef);
 
   useScoreSync();
   const activePeriod = usePeriodWatcher();
-  const { next, now } = usePrayerTimes();
   const dzikrList = getDzikrList(activePeriod);
   // A stored index can outlive the list it belonged to (petang is shorter).
   const activeIndex = Math.min(Math.max(currentIndex, 0), dzikrList.length - 1);
@@ -53,10 +57,7 @@ const DzikrSlider: React.FC = () => {
   useEffect(() => {
     setIsClient(true);
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (showCompleteModal) {
-        if (event.key === 'Escape') setShowCompleteModal(false);
-        return;
-      }
+      if (showCompletion) return;
       if (event.key === 'ArrowRight' && activeIndex < dzikrList.length - 1) {
         setCurrentIndex(activeIndex + 1);
       } else if (event.key === 'ArrowLeft' && activeIndex > 0) {
@@ -65,13 +66,13 @@ const DzikrSlider: React.FC = () => {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeIndex, dzikrList.length, setCurrentIndex, showCompleteModal]);
+  }, [activeIndex, dzikrList.length, setCurrentIndex, showCompletion]);
 
   // Crossing into the other part of the day starts a fresh reading session.
   useEffect(() => {
     if (previousPeriodRef.current && previousPeriodRef.current !== activePeriod) {
       setCurrentIndex(0);
-      setShowCompleteModal(false);
+      setShowCompletion(false);
       scrollContentToTop();
     }
     previousPeriodRef.current = activePeriod;
@@ -86,7 +87,6 @@ const DzikrSlider: React.FC = () => {
 
   const currentDzikr = dzikrList[activeIndex];
   const completedCount = dzikrList.filter((dzikr) => getCompletionPercentage(dzikr.id) === 100).length;
-  const totalRepsRead = dzikrList.reduce((sum, dzikr) => sum + getProgress(dzikr.id), 0);
   const allCompleted = completedCount === dzikrList.length;
   const isLastCard = activeIndex === dzikrList.length - 1;
   const firstUnfinishedIndex = dzikrList.findIndex(
@@ -94,6 +94,23 @@ const DzikrSlider: React.FC = () => {
   );
   const currentProgress = getProgress(currentDzikr.id);
   const isCompleted = currentProgress >= currentDzikr.count;
+
+  // The closing moment plays when the round is finished here and now, not
+  // when the app opens on a round that was already done.
+  useEffect(() => {
+    if (!isClient) return;
+    const previous = previousCompletionRef.current;
+    previousCompletionRef.current = { period: activePeriod, completed: completedCount };
+    if (
+      previous &&
+      previous.period === activePeriod &&
+      previous.completed < dzikrList.length &&
+      completedCount === dzikrList.length
+    ) {
+      setShowCompletion(true);
+      trackEvent('dzikr_round_complete', { period: activePeriod });
+    }
+  }, [isClient, activePeriod, completedCount, dzikrList.length]);
 
   const moveNext = () => {
     if (activeIndex < dzikrList.length - 1) {
@@ -108,7 +125,8 @@ const DzikrSlider: React.FC = () => {
     scrollContentToTop();
   };
 
-  const handleCardTap = (side: 'left' | 'right') => {
+  const handleCardTap = (side: 'left' | 'right', point: [number, number]) => {
+    addRipple(...point);
     if (side === 'left') movePrevious();
     else handleIncrement();
   };
@@ -118,7 +136,7 @@ const DzikrSlider: React.FC = () => {
       if (!isLastCard) {
         moveNext();
       } else if (allCompleted) {
-        setShowCompleteModal(true);
+        setShowCompletion(true);
       } else if (firstUnfinishedIndex !== -1) {
         setCurrentIndex(firstUnfinishedIndex);
         scrollContentToTop();
@@ -141,11 +159,9 @@ const DzikrSlider: React.FC = () => {
 
     if (finishes) {
       const willCompleteAll = completedCount + 1 >= dzikrList.length;
-      if (willCompleteAll) {
-        setShowCompleteModal(true);
-      } else if (!isLastCard) {
+      if (!willCompleteAll && !isLastCard) {
         moveNext();
-      } else {
+      } else if (!willCompleteAll && isLastCard) {
         const nextUnfinished = dzikrList.findIndex(
           (dzikr) => dzikr.id !== currentDzikr.id && getProgress(dzikr.id) < dzikr.count,
         );
@@ -159,7 +175,7 @@ const DzikrSlider: React.FC = () => {
 
   const mainButtonLabel = isCompleted
     ? allCompleted && isLastCard
-      ? 'Lihat ringkasan dzikr selesai'
+      ? 'Lihat momen dzikr selesai'
       : isLastCard && firstUnfinishedIndex !== -1
         ? 'Buka dzikr yang belum selesai'
         : 'Lanjut ke dzikr berikutnya'
@@ -168,8 +184,9 @@ const DzikrSlider: React.FC = () => {
       : 'Tambah hitungan';
 
   return (
-    <div className="slider-shell">
-      <div className={`reading-glow is-${activePeriod}`} aria-hidden="true" />
+    <div className="slider-shell" ref={shellRef}>
+      {/* Each dzikr gets its own arrangement of stars and moon. */}
+      <SkyBackdrop sky={sky} variant="ambient" seed={activeIndex + 1} />
 
       <div
         className="top-progress"
@@ -286,7 +303,10 @@ const DzikrSlider: React.FC = () => {
           <button
             className={`action-main ${isCompleted ? 'is-complete' : ''}`}
             type="button"
-            onClick={handleIncrement}
+            onClick={(event) => {
+              addRipple(...clickPoint(event));
+              handleIncrement();
+            }}
             aria-label={mainButtonLabel}
           >
             {isCompleted ? (
@@ -304,81 +324,26 @@ const DzikrSlider: React.FC = () => {
         </div>
       )}
 
-      {showCompleteModal && (
-        <div
-          className="dialog-overlay"
-          role="presentation"
-          onMouseDown={() => setShowCompleteModal(false)}
-        >
-          <section
-            className="dialog-panel complete-panel"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="complete-title"
-            onMouseDown={(event) => event.stopPropagation()}
-          >
-            <div className="complete-emblem" aria-hidden="true">
-              <Icon icon="fa-solid fa-check" size={22} />
-            </div>
-            <span className="category-pill">Alhamdulillah</span>
-            <h2 id="complete-title" className="complete-title">
-              {periodLabel[activePeriod]} selesai
-            </h2>
-            <p className="complete-copy">
-              Semoga Allah menerima dzikir dan menjaga hati serta harimu hari ini.
-            </p>
-            <div className="complete-stats">
-              <div>
-                <strong>{dzikrList.length}</strong>
-                <span>dzikir</span>
-              </div>
-              <div>
-                <strong>{totalRepsRead}</strong>
-                <span>bacaan</span>
-              </div>
-            </div>
-            {next && now && (
-              <div className="complete-prayer">
-                <span>Shalat berikutnya</span>
-                <strong>
-                  {prayerLabel[next.name]} {formatClock(next.time)} · {formatCountdown(now, next.time)}
-                </strong>
-              </div>
-            )}
-            <div className="dialog-actions">
-              <button
-                type="button"
-                className="dialog-btn-secondary"
-                onClick={() => {
-                  setShowCompleteModal(false);
-                  setShowResetConfirm(true);
-                }}
-              >
-                Mulai ulang
-              </button>
-              <button
-                type="button"
-                className="dialog-btn-primary"
-                onClick={() => setShowCompleteModal(false)}
-              >
-                Selesai
-              </button>
-            </div>
-          </section>
+      {rippleLayer}
+
+      {toneShown !== null && (
+        <div className="tone-indicator" role="status" aria-live="polite">
+          <span className="tone-swatches" aria-hidden="true">
+            {TONES.map((tone, index) => (
+              <span
+                key={tone.id}
+                className={index === toneShown ? 'is-active' : ''}
+                style={{ background: tone.swatch }}
+              />
+            ))}
+          </span>
+          <span className="tone-label">{TONES[toneShown].label}</span>
         </div>
       )}
 
-      <ConfirmDialog
-        isOpen={showResetConfirm}
-        title="Mulai ulang progres?"
-        message={`Semua progres ${periodLabel[activePeriod].toLowerCase()} akan dikembalikan ke awal.`}
-        confirmLabel="Mulai ulang"
-        onConfirm={() => {
-          resetAllProgress();
-          setShowResetConfirm(false);
-        }}
-        onCancel={() => setShowResetConfirm(false)}
-      />
+      {showCompletion && (
+        <CompletionMoment period={activePeriod} sky={sky} onClose={closeCompletion} />
+      )}
     </div>
   );
 };

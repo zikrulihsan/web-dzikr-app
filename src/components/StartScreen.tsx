@@ -5,6 +5,7 @@ import { useActivePeriod } from '@/lib/useDzikrPeriod';
 import { periodLabel } from '@/lib/dzikrPeriod';
 import { prayerLabel } from '@/lib/prayerTimes';
 import { formatClock, formatCountdown, usePrayerTimes } from '@/lib/usePrayerTimes';
+import SkyBackdrop, { useSky } from './SkyBackdrop';
 
 interface StartScreenProps {
   onStart: () => void;
@@ -18,6 +19,7 @@ interface StartScreenProps {
 const StartScreen: React.FC<StartScreenProps> = ({ onStart }) => {
   const period = useActivePeriod();
   const { next, previous, now, location } = usePrayerTimes();
+  const sky = useSky();
   // The static HTML can only guess the period (it always says pagi), so the
   // title stays hidden until the clock has been read on the device.
   const [isReady, setIsReady] = useState(false);
@@ -37,12 +39,13 @@ const StartScreen: React.FC<StartScreenProps> = ({ onStart }) => {
   return (
     <div
       className={`start-screen is-${period}`}
+      data-ink={sky?.ink ?? 'dark'}
       role="button"
       tabIndex={0}
       aria-label={`Ketuk di mana saja untuk mulai ${periodLabel[period].toLowerCase()}`}
       onClick={onStart}
     >
-      <div className="start-glow" aria-hidden="true" />
+      <SkyBackdrop sky={sky} />
 
       <div className="start-top">
         <span className="app-brand-mark">d.</span>

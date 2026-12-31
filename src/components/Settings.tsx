@@ -2,7 +2,7 @@
 
 import React, { useEffect } from 'react';
 import { useDzikrStore } from '@/store/dzikrStore';
-import type { FontSizePreference, PeriodPreference, ThemePreference } from '@/store/dzikrStore';
+import type { DarkTone, FontSizePreference, PeriodPreference, ThemePreference } from '@/store/dzikrStore';
 import { useFocusMode } from '@/lib/useFocusMode';
 import { useResolvedTheme } from '@/lib/useResolvedTheme';
 import { periodLabel } from '@/lib/dzikrPeriod';
@@ -23,6 +23,12 @@ const themeOptions: Array<{ label: string; value: ThemePreference }> = [
   { label: 'Terang', value: 'light' },
   { label: 'Gelap', value: 'dark' },
   { label: 'Otomatis', value: 'auto' },
+];
+
+const darkToneOptions: Array<{ label: string; value: DarkTone }> = [
+  { label: 'Abu', value: 'abu' },
+  { label: 'Biru malam', value: 'biru' },
+  { label: 'Hitam', value: 'hitam' },
 ];
 
 const periodOptions: Array<{ label: string; value: PeriodPreference }> = [
@@ -49,6 +55,9 @@ const Settings: React.FC<SettingsProps> = ({ isOpen, onClose }) => {
   }, [isOpen, onClose]);
 
   const theme = settings.theme ?? 'auto';
+  const darkTone = settings.darkTone ?? 'abu';
+  // In the light theme no dark shade is on screen, so none shows as chosen.
+  const isDarkTone = (tone: DarkTone) => resolvedTheme === 'dark' && darkTone === tone;
   const periodPreference = settings.periodPreference ?? 'auto';
 
   const themeHint =
@@ -185,6 +194,28 @@ const Settings: React.FC<SettingsProps> = ({ isOpen, onClose }) => {
                   role="radio"
                   aria-checked={theme === option.value}
                   onClick={() => updateSettings({ theme: option.value })}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="setting-stack">
+            <span className="setting-choice">
+              <span>Nuansa gelap</span>
+              <small>Atau geser naik-turun di layar bacaan: ke bawah makin gelap</small>
+            </span>
+            <div className="segmented" role="radiogroup" aria-label="Nuansa gelap">
+              {darkToneOptions.map((option) => (
+                <button
+                  className={isDarkTone(option.value) ? 'is-active' : ''}
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={isDarkTone(option.value)}
+                  // Picking a dark shade only makes sense with the dark theme on.
+                  onClick={() => updateSettings({ darkTone: option.value, theme: 'dark' })}
                 >
                   {option.label}
                 </button>

@@ -7,8 +7,8 @@ import Icon from './Icon';
 
 interface DzikrCardProps {
   dzikr: DzikrItem;
-  /** Which half of the card was tapped: right reads on, left goes back. */
-  onTap?: (side: 'left' | 'right') => void;
+  /** Which half of the card was tapped (right reads on, left goes back), and where. */
+  onTap?: (side: 'left' | 'right', point: [x: number, y: number]) => void;
 }
 
 const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
@@ -107,7 +107,7 @@ const DzikrCard: React.FC<DzikrCardProps> = ({ dzikr, onTap }) => {
     setTapSide(side);
     if (tapTimerRef.current !== null) window.clearTimeout(tapTimerRef.current);
     tapTimerRef.current = window.setTimeout(() => setTapSide(null), 260);
-    onTap(side);
+    onTap(side, [event.clientX, event.clientY]);
   };
 
   return (

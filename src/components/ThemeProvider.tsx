@@ -11,12 +11,15 @@ interface ThemeProviderProps {
 // Mirrors --background-color for each palette, used for the browser chrome.
 const THEME_COLOR = {
   light: '#f3f0e8',
-  dark: '#212121',
+  abu: '#212121',
+  biru: '#0b1224',
+  hitam: '#000000',
 } as const;
 
 const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   const resolved = useResolvedTheme();
   const preference = useDzikrStore((state) => state.settings.theme ?? 'auto');
+  const darkTone = useDzikrStore((state) => state.settings.darkTone ?? 'abu');
 
   // Apply theme to document. On 'auto' the system preference is read here
   // directly: useResolvedTheme starts at 'light' until its own effect runs,
@@ -30,6 +33,7 @@ const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
           ? 'dark'
           : 'light';
     document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.setAttribute('data-tone', darkTone);
 
     // Keep the browser/status bar in step with the chosen theme rather than
     // with the system preference, which may well differ from it.
@@ -40,8 +44,8 @@ const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
       document.head.appendChild(meta);
     }
     meta.removeAttribute('media');
-    meta.content = THEME_COLOR[theme];
-  }, [preference, resolved]);
+    meta.content = THEME_COLOR[theme === 'dark' ? darkTone : 'light'];
+  }, [preference, resolved, darkTone]);
 
   return (
     <div style={{ 
