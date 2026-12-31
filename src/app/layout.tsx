@@ -56,7 +56,7 @@ export const metadata: Metadata = {
 
 // Paints the saved (or system) theme before the first frame so a dark-mode
 // reader doesn't see the light palette flash while the app loads.
-const themeInitScript = `(function(){try{var t;var s=localStorage.getItem('dzikr-storage');if(s){t=JSON.parse(s).state.settings.theme}if(t!=='dark'&&t!=='light'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t)}catch(e){}})();`;
+const themeInitScript = `(function(){try{var t,d;var s=localStorage.getItem('dzikr-storage');if(s){var c=JSON.parse(s).state.settings;t=c.theme;d=c.darkTone}if(t!=='dark'&&t!=='light'){t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}var e=document.documentElement;e.setAttribute('data-theme',t);e.setAttribute('data-tone',d==='biru'||d==='hitam'?d:'abu')}catch(e){}})();`;
 
 export const viewport: Viewport = {
   width: 'device-width',

@@ -1,14 +1,14 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useDzikrStore } from '@/store/dzikrStore';
 import type { DzikrItem } from '@/data/dzikrData';
 import Icon from './Icon';
 
 interface DzikrCardProps {
   dzikr: DzikrItem;
-  /** Which half of the card was tapped: right reads on, left goes back. */
-  onTap?: (side: 'left' | 'right') => void;
+  /** Which half of the card was tapped (right reads on, left goes back), and where. */
+  onTap?: (side: 'left' | 'right', point: [x: number, y: number]) => void;
 }
 
 const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
@@ -61,18 +61,14 @@ const renderDescriptionParagraphs = (description: string) =>
 
 const DzikrCard: React.FC<DzikrCardProps> = ({ dzikr, onTap }) => {
   const [expanded, setExpanded] = useState(false);
-  const [tapSide, setTapSide] = useState<'left' | 'right' | null>(null);
-  const tapTimerRef = useRef<number | null>(null);
+  const [isMounted, setIsMounted] = useState(false);
   const { getProgress, getCompletionPercentage, settings } = useDzikrStore();
 
-  useEffect(() => {
-    return () => {
-      if (tapTimerRef.current !== null) window.clearTimeout(tapTimerRef.current);
-    };
-  }, []);
+  useEffect(() => setIsMounted(true), []);
 
-  const progress = getProgress(dzikr.id);
-  const percentage = getCompletionPercentage(dzikr.id);
+  // Match SSR defaults during the first render before localStorage hydrates.
+  const progress = isMounted ? getProgress(dzikr.id) : 0;
+  const percentage = isMounted ? getCompletionPercentage(dzikr.id) : 0;
   const isCompleted = progress >= dzikr.count;
   const arabicDensity =
     dzikr.arabic.length > 240
@@ -90,29 +86,29 @@ const DzikrCard: React.FC<DzikrCardProps> = ({ dzikr, onTap }) => {
     .replace(/^Membaca /, '');
   // One tap marks the whole dzikr, so the card shows how many times to read
   // and a single done mark instead of a running 0/3.
-  const isOneTap = settings.countingMethod === 'penanda';
+  const isOneTap = isMounted ? settings.countingMethod === 'penanda' : true;
   const markerCount = Math.min(dzikr.count, 10);
   const filledMarkers = dzikr.count <= 10
     ? progress
     : Math.ceil((progress / dzikr.count) * markerCount);
-  const arabicFontSize = settings.arabicFontSize ?? 'medium';
-  const latinFontSize = settings.latinFontSize ?? 'medium';
-  const translationFontSize = settings.translationFontSize ?? 'medium';
+  const arabicFontSize = isMounted ? (settings.arabicFontSize ?? 'medium') : 'medium';
+  const latinFontSize = isMounted ? (settings.latinFontSize ?? 'medium') : 'medium';
+  const translationFontSize = isMounted ? (settings.translationFontSize ?? 'medium') : 'medium';
+  const showLatin = isMounted ? settings.showLatin : true;
+  const showTranslation = isMounted ? settings.showTranslation : true;
+  const showDescription = isMounted ? settings.showDescription : true;
 
   const handleCardTap = (event: React.MouseEvent<HTMLElement>) => {
     const target = event.target as HTMLElement;
     if (!onTap || target.closest('button, a, input, label') || window.getSelection()?.toString()) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const side: 'left' | 'right' = event.clientX < rect.left + rect.width / 2 ? 'left' : 'right';
-    setTapSide(side);
-    if (tapTimerRef.current !== null) window.clearTimeout(tapTimerRef.current);
-    tapTimerRef.current = window.setTimeout(() => setTapSide(null), 260);
-    onTap(side);
+    onTap(side, [event.clientX, event.clientY]);
   };
 
   return (
     <article
-      className={`dzikr-card font-arabic-${arabicFontSize} font-latin-${latinFontSize} font-translation-${translationFontSize} ${onTap ? 'is-tappable' : ''} ${tapSide ? `is-tap-${tapSide}` : ''}`}
+      className={`dzikr-card font-arabic-${arabicFontSize} font-latin-${latinFontSize} font-translation-${translationFontSize} ${onTap ? 'is-tappable' : ''}`}
       onClick={handleCardTap}
     >
       <div className="card-head">
@@ -155,18 +151,18 @@ const DzikrCard: React.FC<DzikrCardProps> = ({ dzikr, onTap }) => {
           {renderArabicText(dzikr.arabic)}
         </div>
 
-        {settings.showLatin && dzikr.latin && (
+        {showLatin && dzikr.latin && (
           <div className="dzikr-latin">{dzikr.latin}</div>
         )}
 
-        {settings.showTranslation && (
+        {showTranslation && (
           <p className="dzikr-translation">{dzikr.translation}</p>
         )}
 
         {dzikr.note && <p className="dzikr-note">{dzikr.note}</p>}
       </div>
 
-      {settings.showDescription && (dzikr.description || dzikr.source) && (
+      {showDescription && (dzikr.description || dzikr.source) && (
         <button
           className="description-toggle"
           type="button"
