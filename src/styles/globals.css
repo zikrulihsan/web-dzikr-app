@@ -1144,11 +1144,11 @@ input:focus-visible {
   color: var(--text-secondary);
   cursor: pointer;
   display: inline-flex;
-  height: 36px;
+  height: 34px;
   justify-content: center;
   opacity: 0.8;
   transition: opacity 220ms ease, transform 160ms ease, color 160ms ease;
-  width: 36px;
+  width: 34px;
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
 }
@@ -1694,11 +1694,16 @@ input:focus-visible {
   width: 100%;
 }
 
-/* Room for the floating menu button on narrow screens. Only the eyebrow line
-   sits beside the button; the title row and divider keep the full width so the
-   done mark and counter end on the same edge as the button. */
+/* Room for the floating menu button on narrow screens. Give the eyebrow row
+   enough bottom margin so the done mark / counter below never crowds the button,
+   and centre the 22px done mark directly beneath the 34px menu trigger. */
 .app-shell.is-focus .card-eyebrow {
+  margin-bottom: 20px;
   padding-right: 44px;
+}
+
+.app-shell.is-focus .done-mark {
+  margin-right: 6px;
 }
 
 /* ---- Subpages: /community & /leaderboard ---- */
